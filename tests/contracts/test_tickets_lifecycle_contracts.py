@@ -469,7 +469,8 @@ def test_tier4_pure_svg_and_no_emojis_in_tickets_templates():
     emoji_regex = re.compile(
         r"[\U00010000-\U0010ffff]|[\u2600-\u27bf]|[\u2300-\u23ff]|[\u2b50-\u2b55]"
     )
-    tickets_template_dir = "/home/mostafa_m7/Desktop/nexuscrm/src/nexuscrm/templates/tickets"
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    tickets_template_dir = os.path.join(repo_root, "src", "nexuscrm", "templates", "tickets")
     template_files = glob.glob(os.path.join(tickets_template_dir, "**/*.html"), recursive=True)
     assert len(template_files) > 0, "No tickets templates found!"
 
@@ -482,7 +483,10 @@ def test_tier4_pure_svg_and_no_emojis_in_tickets_templates():
 
 def test_tier4_double_submit_protection_on_ticket_form():
     """التحقق من وجود حماية النقر المزدوج hx-disabled-elt='this' على نموذج إنشاء التذاكر."""
-    modal_path = "/home/mostafa_m7/Desktop/nexuscrm/src/nexuscrm/templates/tickets/partials/ticket_form_modal.html"
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    modal_path = os.path.join(
+        repo_root, "src", "nexuscrm", "templates", "tickets", "partials", "ticket_form_modal.html"
+    )
     with open(modal_path, encoding="utf-8") as f:
         content = f.read()
 

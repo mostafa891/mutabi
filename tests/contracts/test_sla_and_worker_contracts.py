@@ -471,15 +471,17 @@ def test_tier4_zero_raw_unicode_emojis_in_system_notes_and_templates():
         r"[\U00010000-\U0010ffff]|[\u2600-\u27bf]|[\u2300-\u23ff]|[\u2b50-\u2b55]"
     )
 
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
     # 1. فحص ملف الراوتر
-    router_path = "/home/mostafa_m7/Desktop/nexuscrm/src/nexuscrm/modules/tickets/router.py"
+    router_path = os.path.join(repo_root, "src", "nexuscrm", "modules", "tickets", "router.py")
     with open(router_path, encoding="utf-8") as f:
         router_content = f.read()
         matches = emoji_regex.findall(router_content)
         assert not matches, f"Raw emojis found in tickets/router.py: {matches}"
 
     # 2. فحص قوالب التذاكر
-    template_dir = "/home/mostafa_m7/Desktop/nexuscrm/src/nexuscrm/templates/tickets"
+    template_dir = os.path.join(repo_root, "src", "nexuscrm", "templates", "tickets")
     for html_file in glob.glob(os.path.join(template_dir, "**/*.html"), recursive=True):
         with open(html_file, encoding="utf-8") as f:
             matches = emoji_regex.findall(f.read())
