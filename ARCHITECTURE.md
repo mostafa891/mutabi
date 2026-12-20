@@ -2,6 +2,8 @@
 
 Mutabi is a **modular monolith** built around **Router -> Service -> Repository -> PostgreSQL/Redis**, serving both HTMX 2.0 HTML partials and JSON endpoints from a single FastAPI codebase.
 
+> **Product Overview & Demo:** [mutabi.auraflow.software](https://mutabi.auraflow.software) · **Quickstart:** [README.md](README.md)
+
 ---
 
 ## 1. Runtime Topology

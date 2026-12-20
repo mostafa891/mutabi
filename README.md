@@ -3,10 +3,13 @@
 **A self-hosted, bilingual (Arabic RTL & English LTR) B2B CRM, Sales Pipeline, Business-Hours SLA Helpdesk, and Workflow Automation system — built with FastAPI, HTMX 2.0, PostgreSQL 16 (`pgvector`), and Redis.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-mutabi.auraflow.software-0F172A)](https://mutabi.auraflow.software)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.142+-009688?logo=fastapi&logoColor=white)](pyproject.toml)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_+_pgvector-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
 [![Redis](https://img.shields.io/badge/Redis-7_+_Lua-DC382D?logo=redis&logoColor=white)](docker-compose.yml)
+
+**[Website & Demo](https://mutabi.auraflow.software)** · **[Architecture](ARCHITECTURE.md)** · **[Core Algorithms](docs/ALGORITHMS.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <p align="center">
   <img src="docs/images/01_dashboard.png" alt="Mutabi Morning Cockpit Dashboard" width="100%" />
