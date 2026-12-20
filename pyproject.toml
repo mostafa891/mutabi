@@ -33,6 +33,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "beautifulsoup4>=4.15.0",
+    "hypothesis>=6.100.0",
     "httpx>=0.28.1",
     "pre-commit>=4.6.2",
     "pytest>=9.1.1",
