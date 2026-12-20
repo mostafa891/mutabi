@@ -46,7 +46,7 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://nexus:nexus_ci_pass@localhost:5432/nexuscrm_test
       REDIS_URL: redis://localhost:6379/0
       SECRET_KEY: ci_test_secret_key_for_github_actions_only_32chars
-      ENVIRONMENT: test
+      ENVIRONMENT: testing
       APP_TIMEZONE: Africa/Cairo
 
     steps:
