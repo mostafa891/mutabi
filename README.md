@@ -3,13 +3,14 @@
 **A self-hosted, bilingual (Arabic RTL & English LTR) B2B CRM, Sales Pipeline, Business-Hours SLA Helpdesk, and Workflow Automation system — built with FastAPI, HTMX 2.0, PostgreSQL 16 (`pgvector`), and Redis.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Mutabi CI](https://github.com/mostafa891/mutabi/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafa891/mutabi/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/Website-mutabi.auraflow.software-0F172A)](https://mutabi.auraflow.software)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.142+-009688?logo=fastapi&logoColor=white)](pyproject.toml)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_+_pgvector-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
 [![Redis](https://img.shields.io/badge/Redis-7_+_Lua-DC382D?logo=redis&logoColor=white)](docker-compose.yml)
 
-**[Website & Demo](https://mutabi.auraflow.software)** · **[Architecture](ARCHITECTURE.md)** · **[Core Algorithms](docs/ALGORITHMS.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Project Overview](https://mutabi.auraflow.software)** · **[Architecture](ARCHITECTURE.md)** · **[Core Algorithms](docs/ALGORITHMS.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <p align="center">
   <img src="docs/images/01_dashboard.png" alt="Mutabi Morning Cockpit Dashboard" width="100%" />
@@ -76,7 +77,7 @@ docker compose up -d
 Seed realistic sample data (users, contacts, rotting deals, SLA tickets, and workflows):
 
 ```bash
-docker compose exec api uv run python scripts/reset_and_seed_database.py
+docker compose exec api python scripts/reset_and_seed_database.py
 ```
 
 Open `http://localhost:8000` and sign in with the seeded admin account:
@@ -84,27 +85,29 @@ Open `http://localhost:8000` and sign in with the seeded admin account:
 - **Password:** `admin123456`
 
 > [!NOTE]
-> `.env.example` sets `ENVIRONMENT=development` so quickstarts auto-generate an ephemeral `SECRET_KEY`. Before deploying publicly, set `ENVIRONMENT=production` and generate a real 32-byte key (`openssl rand -hex 32`). To turn on automatic TLS via Caddy, configure `CRM_DOMAIN` and `ACME_EMAIL` in `.env` and start with `docker compose --profile caddy up -d`.
+> `.env.example` provides local-development defaults (`ENVIRONMENT=development`, `UVICORN_WORKERS=1`, and a shared dev `SECRET_KEY`). Before deploying publicly, set `ENVIRONMENT=production`, `UVICORN_WORKERS=2`, and replace `SECRET_KEY` with a real 32-byte key (`openssl rand -hex 32`). On first boot, the app downloads the local FastEmbed multilingual model (~200–400 MB) once into the persistent `fastembed_cache` volume. To enable automatic TLS via Caddy, configure `CRM_DOMAIN` and `ACME_EMAIL` in `.env` and start with `docker compose --profile caddy up -d`.
 
 ### Option B: Local Development with `uv`
 
 Requirements: **Python 3.12+**, [`uv`](https://docs.astral.sh/uv/), and **Docker** (to run PostgreSQL + `pgvector` on `127.0.0.1:5433` and Redis on `127.0.0.1:6379`).
 
 ```bash
-# 1. Start PostgreSQL (pgvector) and Redis
+# 1. Copy environment defaults before starting containers
+cp .env.example .env
+
+# 2. Start PostgreSQL (pgvector) and Redis
 docker compose up -d db redis
 
-# 2. Install app and dev dependencies
+# 3. Install app and dev dependencies
 uv sync --dev
 
-# 3. Configure env and migrate from an empty database
-cp .env.example .env
+# 4. Migrate from an empty database
 uv run alembic upgrade head
 
-# 4. Populate sample workspace data (optional)
+# 5. Populate sample workspace data (optional)
 uv run python scripts/reset_and_seed_database.py
 
-# 5. Start FastAPI with reload
+# 6. Start FastAPI with reload
 uv run fastapi dev src/nexuscrm/main.py
 ```
 
