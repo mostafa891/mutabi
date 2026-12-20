@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('analytics_page_title') or 'التقارير والتحليلات التنفيذية' }} - {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+{% include "analytics/partials/content.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/frappe-charts.min.js"></script>
+<script src="/static/js/analytics.js"></script>
+{% endblock %}

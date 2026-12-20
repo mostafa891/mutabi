@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% import "macros/ui.html" as ui %}
+{% from "macros/icons.html" import icon %}
+
+{% block title %}{{ _('search_page_title') }} — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+    <!-- 1. ترويسة الصفحة الموحدة عبر الماكرو -->
+    {% set search_header_icon %}
+    {{ icon('search', 'w-6 h-6') }}
+    {% endset %}
+    {{ ui.page_header(
+        title=_('search_page_title'),
+        subtitle=_('search_page_desc'),
+        icon_svg=search_header_icon
+    ) }}
+
+    <!-- 2. بطاقة شريط البحث المتقدم والفلاتر -->
+    <div class="card bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+        <!-- حقل البحث الرئيسي -->
+        <div class="relative">
+            <span class="absolute inset-y-0 start-0 flex items-center ps-4 pointer-events-none text-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </span>
+            <input type="text"
+                   name="q"
+                   id="global-semantic-search-input"
+                   value="{{ query }}"
+                   placeholder="{{ _('search_input_placeholder') }}"
+                   class="input input-bordered w-full ps-12 pe-12 rounded-2xl text-sm bg-base-200/50 focus:bg-base-100 focus:input-primary transition-all py-6 shadow-xs font-medium"
+                   autofocus
+                   hx-get="/search"
+                   hx-target="#search-results-container"
+                   hx-include="#search-target-type-input, #search-min-score-input"
+                   hx-trigger="input changed delay:400ms, search"
+                   hx-sync="this:replace"
+                   hx-indicator="#search-loading-spinner" />
+
+            <!-- زر مسح البحث الفوري -->
+            <button type="button"
+                    id="btn-clear-search"
+                    onclick="clearSearch()"
+                    class="hidden absolute inset-y-0 end-10 flex items-center pe-2 text-base-content/40 hover:text-base-content cursor-pointer transition-colors"
+                    title="مسح البحث">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- مؤشر الدوران أثناء المعالجة في الخلفية -->
+            <div id="search-loading-spinner" class="htmx-indicator absolute inset-y-0 end-0 flex items-center pe-4">
+                <span class="loading loading-spinner loading-sm text-primary"></span>
+            </div>
+        </div>
+
+        <!-- شريط آخر عمليات البحث السريعة (Recent Searches Chips) -->
+        <div id="recent-searches-chips" class="hidden flex flex-wrap items-center gap-1.5 pt-1 text-xs"></div>
+
+        <!-- الحقول المخفية للتصفية -->
+        <input type="hidden" name="type" id="search-target-type-input" value="{{ target_type }}">
+        <input type="hidden" name="min_score" id="search-min-score-input" value="{{ min_score }}">
+
+        <!-- أزرار التصفية السريعة بين الكيانات -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-base-content/10 text-xs">
+            <div class="flex items-center gap-1 p-1 bg-base-200/90 border border-base-content/10 rounded-2xl shadow-inner">
+                <button type="button"
+                        onclick="setSearchTargetType('all')"
+                        class="search-tab-btn px-3.5 py-1.5 rounded-xl font-bold transition-all {% if target_type == 'all' %}bg-primary text-primary-content shadow-xs{% else %}text-base-content/75 hover:text-base-content hover:bg-base-300/60{% endif %}"
+                        data-type="all">
+                    {{ _('search_tab_all') }}
+                </button>
+                <button type="button"
+                        onclick="setSearchTargetType('contacts')"
+                        class="search-tab-btn px-3.5 py-1.5 rounded-xl font-bold transition-all {% if target_type == 'contacts' %}bg-primary text-primary-content shadow-xs{% else %}text-base-content/75 hover:text-base-content hover:bg-base-300/60{% endif %}"
+                        data-type="contacts">
+                    {{ _('search_tab_contacts') }}
+                </button>
+                <button type="button"
+                        onclick="setSearchTargetType('tickets')"
+                        class="search-tab-btn px-3.5 py-1.5 rounded-xl font-bold transition-all {% if target_type == 'tickets' %}bg-primary text-primary-content shadow-xs{% else %}text-base-content/75 hover:text-base-content hover:bg-base-300/60{% endif %}"
+                        data-type="tickets">
+                    {{ _('search_tab_tickets') }}
+                </button>
+                <button type="button"
+                        onclick="setSearchTargetType('deals')"
+                        class="search-tab-btn px-3.5 py-1.5 rounded-xl font-bold transition-all {% if target_type == 'deals' %}bg-primary text-primary-content shadow-xs{% else %}text-base-content/75 hover:text-base-content hover:bg-base-300/60{% endif %}"
+                        data-type="deals">
+                    {{ _('nav_pipeline') or 'الصفقات' }}
+                </button>
+                <button type="button"
+                        onclick="setSearchTargetType('interactions')"
+                        class="search-tab-btn px-3.5 py-1.5 rounded-xl font-bold transition-all {% if target_type == 'interactions' %}bg-primary text-primary-content shadow-xs{% else %}text-base-content/75 hover:text-base-content hover:bg-base-300/60{% endif %}"
+                        data-type="interactions">
+                    {{ _('search_tab_interactions') }}
+                </button>
+            </div>
+
+            <!-- معلومات الموديل والسرعة -->
+            <div class="flex items-center gap-2 text-base-content/60 text-[11px] font-mono">
+                <span class="badge badge-xs badge-success gap-1 py-2 px-2.5 rounded-md font-semibold">
+                    <span>384 Dimensions</span>
+                </span>
+                <span>HNSW Index · FastEmbed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. حاوية عرض النتائج اللحظية عبر HTMX -->
+    <div id="search-results-container">
+        {% include "search/partials/results.html" %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- سكريبت خارجي معزول لتفعيل أزرار التبويب -->
+<script src="/static/js/search.js?v={{ static_version }}"></script>
+{% endblock %}

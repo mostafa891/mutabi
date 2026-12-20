@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض سعر رسمي: {{ deal.reference_id or ('DL-' ~ deal.id) }} — مُتابِع</title>
+    <link rel="stylesheet" href="/static/css/styles.css?v={{ static_version }}">
+    <link href="/static/css/fonts.css?v={{ static_version }}" rel="stylesheet" type="text/css">
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+            }
+            .print-page {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 1.5rem !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8 flex flex-col items-center">
+
+    <!-- شريط الإجراءات والطباعة العلوي (يختفي عند الطباعة) -->
+    <div class="no-print w-full max-w-4xl bg-base-100 p-3 sm:p-4 rounded-2xl border border-base-300 shadow-md mb-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+            <span class="badge badge-primary font-mono font-bold">{{ deal.reference_id or ('DL-' ~ deal.id) }}</span>
+            <span class="text-xs text-base-content/70 font-semibold">عرض سعر رسمي جاهز للطباعة والتصدير</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/pipeline/deals/{{ deal.id }}" class="btn btn-ghost btn-sm rounded-xl text-xs">
+                إغلاق والعودة
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-primary btn-sm rounded-xl gap-2 font-bold shadow-xs">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span>طباعة أو حفظ PDF</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- وثيقة عرض السعر الرسمية المطبوعة (A4 Print Page) -->
+    <div class="print-page w-full max-w-4xl bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-12 text-slate-800 space-y-8">
+
+        <!-- 1. ترويسة العرض وهوية الشركة -->
+        {% set _company_name = quote_company_name if quote_company_name is defined and quote_company_name else 'مُتابِع' %}
+        {% set _company_sub = quote_company_subtitle if quote_company_subtitle is defined and quote_company_subtitle else 'منظومة إدارة علاقات العملاء المؤسسية الذكية' %}
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b-2 border-slate-100">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2.5">
+                    {% with size="w-10 h-10" %}{% include "components/logo.html" %}{% endwith %}
+                    <span class="text-2xl font-black text-slate-900">{{ _company_name }}</span>
+                </div>
+                <p class="text-xs text-slate-500 font-medium">{{ _company_sub }}</p>
+                {% set _cr = company_cr if company_cr is defined and company_cr else '' %}
+                {% set _tax_id = company_tax_id if company_tax_id is defined and company_tax_id else '' %}
+                {% if _cr or _tax_id %}
+                <p class="text-[11px] text-slate-400">
+                    {% if _cr %}س.ت: <bdi dir="ltr" class="font-mono tabular-nums">{{ _cr }}</bdi>{% endif %}
+                    {% if _cr and _tax_id %} &bull; {% endif %}
+                    {% if _tax_id %}الرقم الضريبي: <bdi dir="ltr" class="font-mono tabular-nums">{{ _tax_id }}</bdi>{% endif %}
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="text-start sm:text-end space-y-1">
+                <span class="badge badge-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold px-3 py-1">
+                    عرض سعر رسمي (Quotation)
+                </span>
+                <div class="text-xs text-slate-500 mt-1">
+                    <div>الرقم المرجعي: <bdi dir="ltr" class="font-bold font-mono tabular-nums text-slate-900">{{ deal.reference_id or ('DL-' ~ deal.id) }}</bdi></div>
+                    <div>تاريخ الإصدار: <bdi dir="ltr" class="font-bold font-mono tabular-nums">{{ current_date.strftime('%Y-%m-%d') }}</bdi></div>
+                    <div>صلاحية العرض: <bdi dir="ltr" class="font-bold font-mono tabular-nums">{{ valid_until.strftime('%Y-%m-%d') }}</bdi> (<bdi dir="ltr" class="font-mono tabular-nums">30</bdi> يوماً)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. بيانات العميل المستفيد وبيانات الصفقة -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-slate-50/70 p-5 rounded-2xl border border-slate-100 text-xs">
+            <div class="space-y-1.5">
+                <span class="text-[10px] font-bold text-slate-400 block">العميل المستفيد (<bdi dir="ltr" class="font-mono">Client</bdi>)</span>
+                <h3 class="font-bold text-sm text-slate-900">{{ (deal.contact.name if deal.contact else 'عميل محترم') }}</h3>
+                {% if deal.contact and deal.contact.company %}
+                <p class="text-slate-600 font-medium">{{ deal.contact.company }}</p>
+                {% endif %}
+                <p class="text-slate-500"><bdi dir="ltr" class="font-mono">{{ (deal.contact.email if deal.contact and deal.contact.email else '-') }}</bdi></p>
+                <p class="text-slate-500"><bdi dir="ltr" class="font-mono tabular-nums">{{ (deal.contact.phone if deal.contact and deal.contact.phone else '-') }}</bdi></p>
+            </div>
+
+            <div class="space-y-1.5 text-start sm:text-end">
+                <span class="text-[10px] font-bold text-slate-400 block">تفاصيل المشروع / الصفقة</span>
+                <h3 class="font-bold text-sm text-slate-900">{{ deal.title }}</h3>
+                <p class="text-slate-600">المسؤول: {{ (deal.assigned_to.full_name if deal.assigned_to and deal.assigned_to.full_name else 'فريق المبيعات') }}</p>
+                <p class="text-slate-500">العملة: <bdi dir="ltr" class="font-mono">{{ deal.currency or 'SAR' }}</bdi></p>
+            </div>
+        </div>
+
+        <!-- 3. جدول بنود ومخرجات العرض المالي -->
+        <div class="overflow-x-auto">
+            <table class="table w-full text-xs">
+                <thead>
+                    <tr class="border-b-2 border-slate-200 text-slate-500 text-[11px] font-bold">
+                        <th class="py-3 text-start">#</th>
+                        <th class="py-3 text-start">البند / المخرجات التشغيلية</th>
+                        <th class="py-3 text-center">الكمية</th>
+                        <th class="py-3 text-end">سعر الوحدة</th>
+                        <th class="py-3 text-end">المجموع</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% set _render_items = quote_items if quote_items is defined and quote_items else [
+                        {"index": 1, "title": deal.title or "النطاق الأساسي للخدمة / المنتج", "description": "التنفيذ الأساسي والتسليمات المتفق عليها وفق العرض الفني", "qty": 1, "unit_price": (subtotal|float * 0.60), "total": (subtotal|float * 0.60)},
+                        {"index": 2, "title": "خدمات التهيئة والتكامل التشغيلي", "description": "الإعداد والربط والتهيئة مع بيئة العمل الحالية", "qty": 1, "unit_price": (subtotal|float * 0.25), "total": (subtotal|float * 0.25)},
+                        {"index": 3, "title": "التدريب ونقل المعرفة والدعم الفني", "description": "جلسات تأهيل الفريق ودعم ما بعد الإطلاق", "qty": 1, "unit_price": (subtotal|float * 0.15), "total": (subtotal|float * 0.15)}
+                    ] %}
+                    {% for item in _render_items %}
+                    <tr>
+                        <td class="text-slate-400"><bdi dir="ltr" class="font-mono tabular-nums">{{ item.index }}</bdi></td>
+                        <td>
+                            <div class="font-bold text-slate-900 text-xs">{{ item.title }}</div>
+                            {% if item.description %}
+                            <div class="text-[11px] text-slate-500">{{ item.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-center"><bdi dir="ltr" class="font-mono tabular-nums">{{ item.qty }}</bdi></td>
+                        <td class="text-end"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.2f}".format(item.unit_price) }}</bdi></td>
+                        <td class="text-end font-semibold"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.2f}".format(item.total) }}</bdi></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 4. إجماليات العرض والضريبة المضافة -->
+        <div class="flex justify-end pt-2">
+            <div class="w-full sm:w-72 space-y-2 text-xs border-t border-slate-200 pt-3">
+                <div class="flex justify-between text-slate-600">
+                    <span>المجموع الفرعي (غير شامل الضريبة):</span>
+                    <bdi dir="ltr" class="font-mono tabular-nums font-semibold">{{ "{:,.2f}".format(subtotal) }} {{ deal.currency or 'SAR' }}</bdi>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>ضريبة القيمة المضافة (<bdi dir="ltr" class="font-mono">{{ vat_rate if vat_rate is defined else 15 }}%</bdi> VAT):</span>
+                    <bdi dir="ltr" class="font-mono tabular-nums font-semibold">{{ "{:,.2f}".format(vat) }} {{ deal.currency or 'SAR' }}</bdi>
+                </div>
+                <div class="flex justify-between text-slate-900 font-extrabold text-sm pt-2 border-t border-slate-300">
+                    <span>الإجمالي المستحق:</span>
+                    <bdi dir="ltr" class="font-mono tabular-nums text-primary text-base">{{ "{:,.2f}".format(total_val) }} {{ deal.currency or 'SAR' }}</bdi>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. الشروط والاعتماد وختم التحقق الرقمي -->
+        <div class="pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+            <div class="text-[11px] text-slate-500 space-y-1">
+                <span class="font-bold text-slate-700 block">الشروط والأحكام:</span>
+                <p>1. الأسعار الموضحة أعلاه بعملة <bdi dir="ltr" class="font-mono font-semibold">{{ deal.currency or 'SAR' }}</bdi> وتشمل ضريبة القيمة المضافة المعتمدة.</p>
+                <p>2. يبدأ العمل وتسليم التذاكر التنفيذية فور اعتماد العرض واستلام الدفعة الأولى.</p>
+                <p>3. يعتبر هذا العرض ملزماً ونافذاً لمدة <bdi dir="ltr" class="font-mono">30</bdi> يوماً من تاريخ صدوره.</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-6 text-center">
+                <div class="space-y-1">
+                    <div class="w-24 h-24 border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center p-1 bg-slate-50">
+                        {% if quote_qr_svg is defined and quote_qr_svg %}
+                        <div class="w-16 h-16 flex items-center justify-center">{{ quote_qr_svg | safe }}</div>
+                        {% else %}
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-slate-700" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-5 0h2v2h-2v-2zm2 2h3v2h-3v-2zm3 0h3v2h-3v-2zm-5 2h2v4h-2v-4zm2 2h3v2h-3v-2zm3 0h3v2h-3v-2z" />
+                        </svg>
+                        {% endif %}
+                        <span class="text-[8px] text-slate-400">تحقق رقمي معتمد</span>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-600 space-y-2">
+                    <span class="font-bold block">الختم والاعتماد المالي</span>
+                    <div class="font-mono text-[10px] text-slate-400">{{ _company_name }} Sales Operations</div>
+                    <div class="badge badge-success badge-outline badge-xs font-mono font-bold">VERIFIED QUOTE</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+	# البريد الإلكتروني لتنبيهات تجديد شهادة SSL التلقائية من Let's Encrypt
+	email {$ACME_EMAIL:admin@example.com}
+}
+
+{$CRM_DOMAIN:localhost} {
+	# ضغط الاستجابات (HTML, CSS, JS, JSON) لتسريع التصفح
+	encode zstd gzip
+
+	# توجيه الطلبات إلى حاوية الـ API الداخلية
+	reverse_proxy api:8000 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# ترويسات أمان أساسية لحماية المتصفح
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self';"
+		-Server
+	}
+}

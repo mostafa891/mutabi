@@ -1,0 +1,185 @@
+{% from "macros/pagination.html" import render_pagination %}
+<!-- جدول جهات الاتصال التفاعلي (المكون الذي يتم استبداله بواسطة HTMX عند البحث والفلترة والتبديل بين النشط والمحذوف) -->
+<div id="contacts-table-container"
+    class="overflow-x-auto bg-base-100 rounded-xl border border-base-300 shadow-sm">
+    {% if view_deleted %}
+    <!-- شريط تنبيه حالة سلة المحذوفات -->
+    <div
+        class="p-3.5 bg-error/10 border-b border-error/20 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 text-error">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span class="text-xs sm:text-sm font-semibold">{{ _('trash_banner_browsing') }}</span>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline btn-error rounded-lg" hx-get="/contacts?view_deleted=false"
+            hx-target="#contacts-table-container" hx-swap="outerHTML" onclick="switchToActiveView()">
+            {{ _('btn_back_to_active_contacts') }}
+        </button>
+    </div>
+    {% endif %}
+
+    {% if contacts and contacts|length > 0 %}
+    <table class="table table-sm min-w-[950px] w-full text-start">
+        <thead>
+            <tr class="bg-base-200/60 text-base-content/70 text-xs font-bold uppercase tracking-wider border-b border-base-300">
+                <th class="py-3 px-3 w-8">
+                    <input type="checkbox"
+                           id="select-all-table"
+                           class="checkbox checkbox-sm checkbox-primary rounded"
+                           onchange="toggleSelectAll(this.checked)"
+                           title="{{ _('select_all') }}" />
+                </th>
+                <th class="py-3 px-4 font-semibold text-start min-w-[220px] max-w-[280px] cursor-pointer hover:text-primary transition-colors"
+                    onclick="changeSort('name')">
+                    <span class="flex items-center gap-1">
+                        {{ _('col_contact_company') }}
+                        {% if sort_by == 'name' %}
+                            <span class="text-primary font-bold">{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}</span>
+                        {% endif %}
+                    </span>
+                </th>
+                <th class="py-3 px-4 font-semibold text-start whitespace-nowrap">{{ _('col_channels') }}</th>
+                <th class="py-3 px-4 font-semibold text-start whitespace-nowrap">{{ _('col_stage') }}</th>
+                <th class="py-3 px-4 font-semibold text-start whitespace-nowrap cursor-pointer hover:text-primary transition-colors"
+                    onclick="changeSort('health')">
+                    <span class="flex items-center gap-1">
+                        صحة العميل
+                        {% if sort_by == 'health' %}
+                            <span class="text-primary font-bold">{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}</span>
+                        {% endif %}
+                    </span>
+                </th>
+                <th class="py-3 px-4 font-semibold text-start whitespace-nowrap cursor-pointer hover:text-primary transition-colors"
+                    onclick="changeSort('deals_value')">
+                    <span class="flex items-center gap-1">
+                        {{ _('col_deals_val') }}
+                        {% if sort_by == 'deals_value' %}
+                            <span class="text-primary font-bold">{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}</span>
+                        {% endif %}
+                    </span>
+                </th>
+                <th class="py-3 px-4 font-semibold text-center w-24">{{ _('col_actions') }}</th>
+            </tr>
+        </thead>
+        <tbody id="contacts-table-body" class="divide-y divide-base-content/5">
+            {% for contact in contacts %}
+            {% include "contacts/partials/contact_row.html" %}
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- شريط التذييل والترقيم المتقدم للعملاء (Enterprise Pagination Toolbar) -->
+    <div class="p-4 bg-base-100 border-t border-base-content/10 flex flex-col md:flex-row items-center justify-between text-xs text-base-content/70 gap-3">
+        <!-- عداد السجلات ومحدد الحجم -->
+        <div class="flex flex-wrap items-center gap-3">
+            <span>
+                {% if view_deleted %}
+                {{ _('in_trash') }}: {{ _('showing_x_to_y_of_z')|replace('{start}', start_item|string)|replace('{end}', end_item|string)|replace('{total}', total_count|string) }}
+                {% else %}
+                {{ _('showing_x_to_y_of_z')|replace('{start}', start_item|string)|replace('{end}', end_item|string)|replace('{total}', total_count|string) }} {{ _('contacts_word') }}
+                {% endif %}
+            </span>
+
+            <div class="flex items-center gap-1.5 me-2">
+                <span class="text-[11px] text-base-content/50">{{ _('per_page') }}</span>
+                <select name="limit"
+                        id="contacts-limit-select"
+                        class="select select-bordered select-xs rounded-lg bg-base-100 text-xs"
+                        hx-get="/contacts?page=1"
+                        hx-target="#contacts-table-container"
+                        hx-include="#contact-search-input, #stage-filter-select, #priority-filter-select, #sort-by-select, #sort-order-input, #view-deleted-input, #view-type-input"
+                        hx-swap="outerHTML"
+                        hx-trigger="change">
+                    <option value="10" {% if limit == 10 %}selected{% endif %}>10</option>
+                    <option value="25" {% if limit == 25 %}selected{% endif %}>25</option>
+                    <option value="50" {% if limit == 50 %}selected{% endif %}>50</option>
+                    <option value="100" {% if limit == 100 %}selected{% endif %}>100</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- أزرار التنقل بين الصفحات -->
+        {{ render_pagination(
+            page=page,
+            total_pages=total_pages,
+            has_prev=has_prev,
+            has_next=has_next,
+            page_numbers=page_numbers,
+            base_url="/contacts",
+            target_id="#contacts-table-container",
+            include_selector="#contact-search-input, #stage-filter-select, #priority-filter-select, #sort-by-select, #sort-order-input, #view-deleted-input, #view-type-input",
+            limit=limit
+        ) }}
+        {% if total_pages is not defined or total_pages <= 1 %}
+        <span class="text-[11px] text-base-content/40 font-mono">{{ _('page_x_of_y')|replace('{page}', '1')|replace('{total}', '1') }}</span>
+        {% endif %}
+    </div>
+    {% else %}
+    <!-- حالة عدم وجود بيانات (Empty State) -->
+    <div class="py-16 px-4 text-center flex flex-col items-center justify-center">
+        {% if view_deleted %}
+        <div class="w-16 h-16 rounded-2xl bg-success/10 text-success flex items-center justify-center mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+        <h4 class="font-bold text-lg text-base-content mb-1">{{ _('empty_trash_contacts') }}</h4>
+        <p class="text-sm text-base-content/60 max-w-sm mb-6">
+            {{ _('empty_trash_contacts_desc') }}
+        </p>
+        <button type="button" class="btn btn-primary btn-sm rounded-xl gap-2 shadow-md shadow-primary/20"
+            hx-get="/contacts?view_deleted=false" hx-target="#contacts-table-container" hx-swap="outerHTML"
+            onclick="switchToActiveView()">
+            {{ _('btn_back_to_active_contacts') }}
+        </button>
+        {% else %}
+        <div class="w-16 h-16 rounded-2xl bg-base-200 text-base-content/40 flex items-center justify-center mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+        </div>
+        <h4 class="font-bold text-lg text-base-content mb-1">{{ _('empty_contacts_search') }}</h4>
+        <p class="text-sm text-base-content/60 max-w-sm mb-6">
+            {% if query or stage %}
+            {{ _('empty_contacts_search_desc') }}
+            {% else %}
+            {{ _('empty_contacts_initial_desc') }}
+            {% endif %}
+        </p>
+        {% if query or stage %}
+        <button type="button" class="btn btn-outline btn-sm rounded-xl gap-2" hx-get="/contacts"
+            hx-target="#contacts-table-container" hx-swap="outerHTML"
+            onclick="document.getElementById('contact-search-input').value = ''">
+            {{ _('reset_filters') }}
+        </button>
+        {% else %}
+        <button type="button" class="btn btn-primary btn-sm rounded-xl gap-2 shadow-md shadow-primary/20"
+            hx-get="/contacts/new" hx-target="#contact-modal-body" onclick="contact_modal.showModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            {{ _('add_first_contact') }}
+        </button>
+        {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if request.headers.get("HX-Request") and active_count is defined and deleted_count is defined %}
+<!-- تبديل شارات التبويبات تلقائياً مع الجدول (Out-Of-Band Swaps) -->
+<span id="active-badge" hx-swap-oob="true"
+    class="badge badge-sm {% if not view_deleted %}badge-neutral{% else %}badge-ghost{% endif %} font-mono">{{
+    active_count }}</span>
+<span id="trash-badge" hx-swap-oob="true"
+    class="badge badge-sm {% if view_deleted %}badge-neutral text-white{% else %}badge-ghost{% endif %} font-mono">{{
+    deleted_count }}</span>
+{% endif %}

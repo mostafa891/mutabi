@@ -1,0 +1,86 @@
+<!-- نافذة المتابعة وتحديد الإجراء القادم السريع للصفقة (Quick Followup Modal) -->
+<div class="modal-box max-w-md p-6 bg-base-100 rounded-3xl shadow-2xl border border-base-content/10">
+    <!-- زر إغلاق النافذة -->
+    <button type="button"
+            class="btn btn-sm btn-circle btn-ghost absolute left-4 top-4 text-base-content/60 hover:text-base-content"
+            onclick="quick_followup_modal.close()"
+            title="{{ _('btn_close') }}">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+    </button>
+
+    <!-- رأس النافذة -->
+    <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+            <h3 class="font-extrabold text-base text-base-content truncate">
+                متابعة سريعة: {{ deal.title }}
+            </h3>
+            <p class="text-xs text-base-content/60 truncate">
+                {% if deal.contact %}{{ deal.contact.name }}{% if deal.contact.company %} • {{ deal.contact.company }}{% endif %}{% else %}بدون عميل مرتبط{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- فورم تحديث المتابعة السريعة -->
+    <form hx-post="/pipeline/deals/{{ deal.id }}/quick-followup"
+          hx-target="#quick-followup-modal-body"
+          hx-swap="innerHTML"
+          class="space-y-4">
+
+        <!-- 1. تحديد موعد الإجراء القادم -->
+        <div class="form-control">
+            <label class="label py-1">
+                <span class="label-text font-bold text-xs flex items-center gap-1.5 text-base-content/80">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>موعد المتابعة أو الاتصال القادم</span>
+                </span>
+            </label>
+            <input type="datetime-local"
+                   name="next_action_at"
+                   value="{{ deal.next_action_at.strftime('%Y-%m-%dT%H:%M') if deal.next_action_at else '' }}"
+                   class="input input-bordered input-sm rounded-xl font-mono text-xs w-full focus:input-primary" />
+            <span class="text-[10px] text-base-content/50 mt-1">تحديد الموعد يمنع ركود الصفقة ويحدث شارة الانضباط الضوئية فوراً.</span>
+        </div>
+
+        <!-- 2. ملاحظة النشاط السريعة -->
+        <div class="form-control">
+            <label class="label py-1">
+                <span class="label-text font-bold text-xs flex items-center gap-1.5 text-base-content/80">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>تسجيل ملاحظة مكالمة أو نشاط</span>
+                </span>
+            </label>
+            <textarea name="notes"
+                      rows="3"
+                      class="textarea textarea-bordered rounded-xl text-xs w-full focus:textarea-primary"
+                      placeholder="اكتب ملخص ما تم في التواصل مع العميل..."></textarea>
+        </div>
+
+        <!-- أزرار الإجراء -->
+        <div class="modal-action pt-2 flex items-center justify-end gap-2 border-t border-base-content/10">
+            <button type="button"
+                    class="btn btn-ghost btn-sm rounded-xl text-xs"
+                    onclick="quick_followup_modal.close()">
+                {{ _('btn_cancel') }}
+            </button>
+            <button type="submit"
+                    hx-disabled-elt="this"
+                    class="btn btn-primary btn-sm rounded-xl text-xs gap-1.5 shadow-md shadow-primary/20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>حفظ المتابعة</span>
+            </button>
+        </div>
+    </form>
+</div>

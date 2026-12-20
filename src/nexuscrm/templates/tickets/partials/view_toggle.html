@@ -1,0 +1,26 @@
+<div class="join border border-base-content/10 rounded-xl p-0.5 bg-base-200/50" id="tickets-view-toggle" {% if is_oob %}hx-swap-oob="true"{% endif %}>
+    <button type="button"
+            id="btn-view-table"
+            class="join-item btn btn-xs sm:btn-sm gap-1.5 rounded-lg {% if view_mode != 'kanban' %}btn-primary text-primary-content font-bold{% else %}btn-ghost text-base-content/60{% endif %}"
+            hx-get="/tickets?view_deleted={{ 'true' if view_deleted else 'false' }}"
+            hx-target="#tickets-main-content"
+            hx-swap="innerHTML"
+            title="{{ _('view_table') or 'عرض الجدول' }}">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span class="hidden sm:inline">{{ _('view_table') or 'جدول' }}</span>
+    </button>
+    <button type="button"
+            id="btn-view-kanban"
+            class="join-item btn btn-xs sm:btn-sm gap-1.5 rounded-lg {% if view_mode == 'kanban' %}btn-primary text-primary-content font-bold{% else %}btn-ghost text-base-content/60{% endif %}"
+            hx-get="/tickets/kanban"
+            hx-target="#tickets-main-content"
+            hx-swap="innerHTML"
+            title="{{ _('view_kanban') or 'لوحة كانبان' }}">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+        </svg>
+        <span class="hidden sm:inline">{{ _('view_kanban') or 'كانبان' }}</span>
+    </button>
+</div>

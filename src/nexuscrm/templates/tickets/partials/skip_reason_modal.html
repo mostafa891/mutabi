@@ -1,0 +1,80 @@
+<!-- نافذة مبرر تخطي التذكرة في الوضع الموجه (Rule 12: Skip Reason Modal) -->
+<div class="modal-box max-w-md p-0 bg-base-100 rounded-3xl shadow-2xl border border-base-content/10 flex flex-col overflow-hidden" dir="rtl">
+    <!-- رأس النموذج وزر الإغلاق -->
+    <div class="p-6 pb-4 border-b border-base-content/10 shrink-0 relative">
+        <button type="button"
+                class="btn btn-sm btn-circle btn-ghost absolute end-4 top-4 text-base-content/60 hover:text-base-content"
+                onclick="skip_reason_modal.close()"
+                title="إلغاء">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-warning/15 text-warning flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-base text-base-content">
+                    تخطي التذكرة في الوضع الموجه
+                </h3>
+                <p class="text-xs text-base-content/60">
+                    يلزم توضيح سبب التخطي للتوثيق في سجل الرقابة والجودة الإدارية
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- نموذج تسجيل مبرر التخطي -->
+    <form hx-post="/tickets/{{ ticket_id }}/skip-guided"
+          hx-target="#ticket-modal-body"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) skip_reason_modal.close()"
+          class="p-6 flex flex-col gap-4">
+
+        <div class="form-control">
+            <label class="label pb-1.5">
+                <span class="label-text font-medium text-xs text-base-content/80">مبرر التخطي المعتمد</span>
+            </label>
+            <select name="reason"
+                    required
+                    class="select select-bordered select-sm rounded-xl w-full text-xs bg-base-100 focus:select-warning">
+                <option value="" disabled selected>اختر سبب التخطي...</option>
+                <option value="خارج نطاق التخصص الفني">خارج نطاق التخصص الفني للموظف</option>
+                <option value="تتطلب صلاحيات إدارية عليا">تتطلب صلاحيات إدارية عليا (Admin/Root)</option>
+                <option value="تواصل مسبق مع زميل">هناك تواصل مسبق ومتابعة مع زميل آخر</option>
+                <option value="بانتظار طرف ثالث أو تقرير ميداني">بانتظار طرف ثالث أو تقرير ميداني خارجي</option>
+                <option value="أخرى - مسجلة بالملاحظات">أخرى (موضحة في سجل التذكرة)</option>
+            </select>
+        </div>
+
+        <div class="form-control">
+            <label class="label pb-1.5">
+                <span class="label-text font-medium text-xs text-base-content/80">ملاحظات إضافية (اختياري)</span>
+            </label>
+            <textarea name="skip_notes"
+                      rows="2"
+                      placeholder="أضف أي تفاصيل سياقية للزميل القادم..."
+                      class="textarea textarea-bordered textarea-sm rounded-xl text-xs bg-base-100 focus:textarea-warning resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-base-content/10">
+            <button type="button"
+                    class="btn btn-ghost btn-sm rounded-xl text-xs font-medium"
+                    onclick="skip_reason_modal.close()">
+                إلغاء
+            </button>
+            <button type="submit"
+                    hx-disabled-elt="this"
+                    class="btn btn-warning btn-sm rounded-xl text-xs font-bold gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                </svg>
+                تخطي وسحب التالية
+            </button>
+        </div>
+    </form>
+</div>

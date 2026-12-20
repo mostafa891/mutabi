@@ -1,0 +1,333 @@
+<!-- محتوى الـ Modal التفاعلي لإضافة أو تعديل عميل (مدعوم بوضع الإدخال السريع 3-Field Quick Add) -->
+{% set form_name = (contact_data.name if contact_data is defined and contact_data and contact_data.name is defined else (contact.name if contact else '')) %}
+{% set form_company = (contact_data.company if contact_data is defined and contact_data and contact_data.company is defined else (contact.company if contact else '')) %}
+{% set form_job_title = (contact_data.job_title if contact_data is defined and contact_data and contact_data.job_title is defined else (contact.job_title if contact else '')) %}
+{% set form_phone = (contact_data.phone if contact_data is defined and contact_data and contact_data.phone is defined else (contact.phone if contact else '')) %}
+{% set form_email = (contact_data.email if contact_data is defined and contact_data and contact_data.email is defined else (contact.email if contact else '')) %}
+{% set form_notes = (contact_data.notes if contact_data is defined and contact_data and contact_data.notes is defined else (contact.notes if contact else '')) %}
+{% set current_stage = (contact_data.stage if contact_data is defined and contact_data and contact_data.stage is defined else (contact.stage.value if contact and contact.stage is not string else (contact.stage if contact else 'lead'))) %}
+{% set current_source = (contact_data.source if contact_data is defined and contact_data and contact_data.source is defined else (contact.source.value if contact and contact.source is not string else (contact.source if contact else 'manual'))) %}
+{% set current_priority = (contact_data.priority if contact_data is defined and contact_data and contact_data.priority is defined else (contact.priority if contact else 'medium')) %}
+{% set current_owner_id = (contact_data.owner_id if contact_data is defined and contact_data and contact_data.owner_id is defined else (contact.owner_id if contact else None)) %}
+
+<div class="modal-box max-w-xl p-0 bg-base-100 rounded-2xl shadow-2xl border border-base-content/10 max-h-[90vh] flex flex-col overflow-hidden">
+    <!-- رأس النموذج وزر الإغلاق الثابت -->
+    <div class="p-5 pb-3 border-b border-base-content/10 shrink-0 relative">
+        <button type="button"
+                class="btn btn-sm btn-circle btn-ghost absolute end-4 top-4 text-base-content/60 hover:text-base-content"
+                onclick="contact_modal.close()"
+                title="إغلاق">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <!-- عنوان النموذج وأيقونته -->
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                {% if contact %}
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                {% else %}
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                    </svg>
+                {% endif %}
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-base-content">
+                    {% if contact %}تعديل بيانات العميل{% else %}إضافة عميل جديد{% endif %}
+                </h3>
+                <p class="text-xs text-base-content/60">
+                    {% if contact %}تحديث تفاصيل العميل والشركة ومرحلة المبيعات{% else %}إدخال سريع: املأ البيانات الأساسية (أو افتح التفاصيل المتقدمة اختياريًا){% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- منطقة عرض الأخطاء والتنبيهات المستبدلة عبر HTMX -->
+        <div id="contact-form-alert" class="mt-2">
+            {% if error %}
+                {% include "components/alert.html" with context %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- الفورم التفاعلي عبر HTMX -->
+    <form id="contact-form"
+          class="flex flex-col flex-1 overflow-hidden"
+          {% if contact %}
+              hx-patch="/contacts/{{ contact.id }}{% if from_detail %}?from_detail=true{% endif %}"
+              {% if from_detail %}
+                  hx-target="#contact-modal-body"
+                  hx-swap="innerHTML"
+              {% else %}
+                  hx-target="#contact-row-{{ contact.id }}"
+                  hx-swap="outerHTML"
+              {% endif %}
+          {% else %}
+              hx-post="/contacts{% if from_pipeline %}?from_pipeline=true{% endif %}"
+              {% if from_pipeline %}
+                  hx-target="#kanban-board-container"
+                  hx-swap="innerHTML"
+              {% else %}
+                  hx-target="#contacts-table-container"
+                  hx-swap="outerHTML"
+              {% endif %}
+          {% endif %}
+          hx-indicator="#form-spinner"
+          hx-disabled-elt="find button[type='submit']">
+
+        <div class="p-6 overflow-y-auto flex-1 space-y-4">
+            <!-- ======================================================== -->
+            <!-- القسم الأول: البيانات الأساسية السريعة (Quick Add Core) -->
+            <!-- ======================================================== -->
+            <div class="space-y-3">
+                <!-- 1. اسم العميل (إلزامي) -->
+                <div class="form-control w-full">
+                    <label class="label py-1">
+                        <span class="label-text font-bold text-xs text-base-content">اسم العميل / المؤسسة <span class="text-error">*</span></span>
+                    </label>
+                    <input type="text"
+                           name="name"
+                           value="{{ form_name or '' }}"
+                           placeholder="مثال: محمد أحمد أو شركة الأفق"
+                           required
+                           class="input input-bordered w-full rounded-xl focus:input-primary text-sm"
+                           hx-get="/contacts/check-duplicate"
+                           hx-trigger="keyup changed delay:400ms"
+                           hx-target="#duplicate-check-container"
+                           hx-include="[name='company'], [name='phone'], [name='email']" />
+                </div>
+
+                <!-- حاوية عرض تنبيه التكرار الذكي -->
+                <div id="duplicate-check-container"></div>
+
+                <!-- 2. الهاتف والبريد (في صف واحد) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="form-control w-full">
+                        <label class="label py-1">
+                            <span class="label-text font-medium text-xs text-base-content/80">رقم الهاتف / الواتساب</span>
+                        </label>
+                        <input type="tel"
+                               name="phone"
+                               value="{{ form_phone or '' }}"
+                               placeholder="+966501234567"
+                               dir="ltr"
+                               class="input input-bordered w-full rounded-xl focus:input-primary text-sm font-mono" />
+                    </div>
+
+                    <div class="form-control w-full">
+                        <label class="label py-1">
+                            <span class="label-text font-medium text-xs text-base-content/80">البريد الإلكتروني</span>
+                        </label>
+                        <input type="email"
+                               name="email"
+                               value="{{ form_email or '' }}"
+                               placeholder="client@example.com"
+                               dir="ltr"
+                               class="input input-bordered w-full rounded-xl focus:input-primary text-sm" />
+                    </div>
+                </div>
+
+                <!-- 3. المرحلة البيعية -->
+                <div class="form-control w-full">
+                    <label class="label py-1">
+                        <span class="label-text font-medium text-xs text-base-content/80">المرحلة في مسار المبيعات</span>
+                    </label>
+                    <select name="stage" class="select select-bordered w-full rounded-xl focus:select-primary text-sm">
+                        <option value="lead" {% if current_stage == 'lead' %}selected{% endif %}>عميل محتمل (Lead)</option>
+                        <option value="qualified" {% if current_stage == 'qualified' %}selected{% endif %}>مؤهل (Qualified)</option>
+                        <option value="proposal" {% if current_stage == 'proposal' %}selected{% endif %}>تقديم عرض (Proposal)</option>
+                        <option value="negotiation" {% if current_stage == 'negotiation' %}selected{% endif %}>قيد التفاوض (Negotiation)</option>
+                        <option value="won" {% if current_stage == 'won' %}selected{% endif %}>صفقة ناجحة (Won)</option>
+                        <option value="lost" {% if current_stage == 'lost' %}selected{% endif %}>صفقة خاسرة (Lost)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- ======================================================== -->
+            <!-- القسم الثاني: التفاصيل المتقدمة القابلة للطي (Accordion) -->
+            <!-- ======================================================== -->
+            <details class="collapse collapse-arrow bg-base-200/50 rounded-xl border border-base-content/10 transition-all"
+                     {% if contact or form_company or form_notes %}open{% endif %}>
+                <summary class="collapse-title text-xs font-bold text-base-content/80 flex items-center gap-2 py-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <span>تفاصيل إضافية واختيارية (الشركة، المسؤول، الملاحظات، والحقول المخصصة)</span>
+                </summary>
+
+                <div class="collapse-content space-y-3 pt-2 border-t border-base-content/10">
+                    <!-- الشركة والمسمى الوظيفي -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <div class="form-control w-full">
+                            <label class="label py-1">
+                                <span class="label-text font-medium text-xs text-base-content/80">الشركة / المؤسسة</span>
+                            </label>
+                            <input type="text"
+                                   name="company"
+                                   value="{{ form_company or '' }}"
+                                   placeholder="مثال: شركة الأفق للتقنية"
+                                   class="input input-bordered w-full rounded-xl focus:input-primary text-sm" />
+                        </div>
+
+                        <div class="form-control w-full">
+                            <label class="label py-1">
+                                <span class="label-text font-medium text-xs text-base-content/80">المسمى الوظيفي</span>
+                            </label>
+                            <input type="text"
+                                   name="job_title"
+                                   value="{{ form_job_title or '' }}"
+                                   placeholder="مثال: مدير المشتريات / CTO"
+                                   class="input input-bordered w-full rounded-xl focus:input-primary text-sm" />
+                        </div>
+                    </div>
+
+                    <!-- المصدر والأولوية والمسؤول -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="form-control w-full">
+                            <label class="label py-1">
+                                <span class="label-text font-medium text-xs text-base-content/80">المصدر</span>
+                            </label>
+                            <select name="source" class="select select-bordered w-full rounded-xl focus:select-primary text-xs">
+                                <option value="manual" {% if current_source == 'manual' %}selected{% endif %}>تسجيل يدوي</option>
+                                <option value="whatsapp" {% if current_source == 'whatsapp' %}selected{% endif %}>واتساب</option>
+                                <option value="website" {% if current_source == 'website' %}selected{% endif %}>الموقع</option>
+                                <option value="phone" {% if current_source == 'phone' %}selected{% endif %}>هاتف</option>
+                                <option value="email" {% if current_source == 'email' %}selected{% endif %}>بريد</option>
+                            </select>
+                        </div>
+
+                        <div class="form-control w-full">
+                            <label class="label py-1">
+                                <span class="label-text font-medium text-xs text-base-content/80">الأولوية</span>
+                            </label>
+                            <select name="priority" class="select select-bordered w-full rounded-xl focus:select-primary text-xs">
+                                <option value="low" {% if current_priority == 'low' %}selected{% endif %}>منخفضة</option>
+                                <option value="medium" {% if current_priority == 'medium' %}selected{% endif %}>متوسطة</option>
+                                <option value="high" {% if current_priority == 'high' %}selected{% endif %}>مرتفعة</option>
+                            </select>
+                        </div>
+
+                        <div class="form-control w-full">
+                            <label class="label py-1">
+                                <span class="label-text font-medium text-xs text-base-content/80">المسؤول</span>
+                            </label>
+                            <select name="owner_id" class="select select-bordered w-full rounded-xl focus:select-primary text-xs">
+                                <option value="">غير معين</option>
+                                {% if users %}
+                                    {% for u in users %}
+                                        <option value="{{ u.id }}" {% if current_owner_id == u.id %}selected{% endif %}>{{ u.name }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- الملاحظات -->
+                    <div class="form-control w-full">
+                        <label class="label py-1">
+                            <span class="label-text font-medium text-xs text-base-content/80">ملاحظات واحتياجات العميل</span>
+                        </label>
+                        <textarea name="notes"
+                                  rows="2"
+                                  placeholder="اكتب أي تفاصيل هامة تخص العميل أو طلبه..."
+                                  class="textarea textarea-bordered w-full rounded-xl focus:textarea-primary text-xs">{{ form_notes or '' }}</textarea>
+                    </div>
+
+                    <!-- الحقول المخصصة الديناميكية (Custom Fields) -->
+                    <div class="form-control w-full p-3 bg-base-100 rounded-xl border border-base-content/10 space-y-2">
+                        <div class="flex items-center justify-between pb-1.5 border-b border-base-content/10">
+                            <span class="label-text font-bold text-xs text-base-content flex items-center gap-1.5">
+                                الحقول المخصصة (Custom Fields)
+                            </span>
+                            <button type="button"
+                                    class="btn btn-xs btn-outline btn-primary rounded-lg gap-1 text-[11px]"
+                                    onclick="addCustomFieldRow()">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                إضافة حقل
+                            </button>
+                        </div>
+                        <div id="custom-fields-container" class="space-y-2">
+                            {% if contact and contact.custom_fields %}
+                                {% for k, v in contact.custom_fields.items() %}
+                                    <div class="flex items-center gap-2 custom-field-row">
+                                        <input type="text"
+                                               name="cf_key"
+                                               value="{{ k }}"
+                                               placeholder="اسم الحقل"
+                                               class="input input-sm input-bordered w-1/2 rounded-lg text-xs" />
+                                        <input type="text"
+                                               name="cf_value"
+                                               value="{{ v }}"
+                                               placeholder="القيمة"
+                                               class="input input-sm input-bordered w-1/2 rounded-lg text-xs" />
+                                        <button type="button"
+                                                class="btn btn-square btn-ghost btn-xs text-error hover:bg-error/10"
+                                                onclick="this.closest('.custom-field-row').remove()">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- إنشاء صفقة أولية مرتبطة بالعميل (اختياري) -->
+                    {% if not contact %}
+                    <div class="p-3 bg-base-100 rounded-xl border border-base-content/10 space-y-2">
+                        <label class="label cursor-pointer justify-start gap-2.5 p-0">
+                            <input type="checkbox"
+                                   name="create_deal"
+                                   value="true"
+                                   id="create-deal-toggle"
+                                   class="checkbox checkbox-sm checkbox-primary rounded-lg"
+                                   onchange="document.getElementById('deal-inline-fields').classList.toggle('hidden', !this.checked)" />
+                            <span class="label-text text-xs font-bold text-base-content">
+                                فتح صفقة بيعية لهذا العميل في مسار المبيعات فوراً
+                            </span>
+                        </label>
+                        <div id="deal-inline-fields" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-base-content/10">
+                            <div class="form-control">
+                                <label class="label py-0.5"><span class="label-text text-[11px] font-medium text-base-content/70">قيمة الصفقة</span></label>
+                                <input type="number"
+                                       name="deal_value"
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="10000.00"
+                                       class="input input-sm input-bordered rounded-xl text-xs font-mono" />
+                            </div>
+                            <div class="form-control">
+                                <label class="label py-0.5"><span class="label-text text-[11px] font-medium text-base-content/70">العملة</span></label>
+                                <input type="text"
+                                       name="deal_currency"
+                                       maxlength="3"
+                                       value="SAR"
+                                       class="input input-sm input-bordered rounded-xl text-xs font-mono uppercase" />
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </details>
+        </div>
+
+        <!-- أزرار الحفظ والإلغاء الثابتة أسفل النافذة -->
+        <div class="modal-action m-0 p-4 px-6 border-t border-base-content/10 bg-base-100 shrink-0 flex items-center justify-end gap-2">
+            <button type="button"
+                    class="btn btn-ghost rounded-xl text-sm"
+                    onclick="contact_modal.close()">إلغاء</button>
+            <button type="submit"
+                    hx-disabled-elt="this"
+                    class="btn btn-primary rounded-xl text-sm shadow-md shadow-primary/20 gap-2 min-w-[120px]">
+                <span id="form-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
+                {% if contact %}حفظ التعديلات{% else %}إضافة العميل (سريع){% endif %}
+            </button>
+        </div>
+    </form>
+</div>

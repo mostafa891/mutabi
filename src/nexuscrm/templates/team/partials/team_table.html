@@ -1,0 +1,64 @@
+<div id="team-table-container">
+    {% if view_mode == 'cards' %}
+        <!-- 1. عرض بطاقات فريق العمل (Directory Cards View) -->
+        {% if members and members|length > 0 %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {% for item in members %}
+                    {% include "team/partials/member_card.html" %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <!-- حالة عدم وجود نتائج في عرض البطاقات -->
+            <div class="bg-base-100 rounded-3xl border border-base-300 p-8 sm:p-12 text-center shadow-xs">
+                <div class="max-w-md mx-auto space-y-3">
+                    <div class="w-14 h-14 rounded-3xl bg-base-200 text-base-content/40 flex items-center justify-center mx-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-base-content">{{ _('empty_no_results') }}</h3>
+                    <p class="text-xs text-base-content/60">{{ _('empty_no_results_desc') }}</p>
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <!-- 2. عرض جدول الموظفين القياسي (Table View) -->
+        <div class="bg-base-100 rounded-3xl border border-base-300 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full text-start">
+                    <thead>
+                        <tr class="bg-base-200/50 text-base-content/60 border-b border-base-300 text-xs">
+                            <th class="py-3 px-4 font-bold">{{ _('col_member') }}</th>
+                            <th class="py-3 px-4 font-bold whitespace-nowrap">{{ _('col_role') }}</th>
+                            <th class="py-3 px-4 font-bold whitespace-nowrap">{{ _('col_status') }}</th>
+                            <th class="py-3 px-4 font-bold hidden md:table-cell">{{ _('col_workload') }}</th>
+                            <th class="py-3 px-4 font-bold hidden lg:table-cell whitespace-nowrap">{{ _('col_joined') }}</th>
+                            <th class="py-3 px-4 font-bold text-center whitespace-nowrap">{{ _('col_actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="team-table-body" class="divide-y divide-base-200 text-xs">
+                        {% if members and members|length > 0 %}
+                            {% for item in members %}
+                                {% include "team/partials/member_row.html" %}
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="py-16 text-center">
+                                    <div class="max-w-md mx-auto space-y-3">
+                                        <div class="w-14 h-14 rounded-3xl bg-base-200 text-base-content/40 flex items-center justify-center mx-auto">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                            </svg>
+                                        </div>
+                                        <h3 class="text-base font-bold text-base-content">{{ _('empty_no_results') }}</h3>
+                                        <p class="text-xs text-base-content/60">{{ _('empty_no_results_desc') }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>

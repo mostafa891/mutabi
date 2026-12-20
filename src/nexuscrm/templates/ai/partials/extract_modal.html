@@ -1,0 +1,109 @@
+<!-- نافذة الاستخراج الذكي متعدد الوسائط (AI Multimodal Extractor Modal) -->
+<div class="p-6 overflow-y-auto max-h-[90vh]">
+    <!-- رأس المودال -->
+    <div class="flex items-center justify-between pb-4 border-b border-base-content/10 mb-6">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-base-content flex items-center gap-2">
+                    <span>{{ _('ai_extract_title') }}</span>
+                    <span class="badge badge-secondary badge-xs font-mono">Omni-Modal</span>
+                </h3>
+                <p class="text-xs text-base-content/60">{{ _('ai_extract_subtitle') }}</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost btn-circle"
+            onclick="document.getElementById('ai_extract_modal')?.close()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- رسائل التنبيه أو الخطأ إن وجدت -->
+    {% if error %}
+    <div class="alert alert-error text-xs rounded-xl mb-4 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- نموذج الإرسال عبر HTMX -->
+    <form hx-post="/ai/extract" hx-encoding="multipart/form-data" hx-target="#ai-modal-body"
+        hx-indicator="#ai-extract-indicator" hx-disabled-elt="find button[type='submit']" class="space-y-5">
+
+        <!-- حقل إدخال النص والمحادثات -->
+        <div class="form-control">
+            <label class="label pb-1">
+                <span class="label-text font-medium text-xs text-base-content flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/70" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                    {{ _('ai_extract_chat_label') }}
+                </span>
+            </label>
+            <textarea name="text_content" rows="5"
+                class="textarea textarea-bordered rounded-xl text-sm w-full bg-base-100 focus:border-secondary transition-all"
+                placeholder="{{ _('ai_extract_chat_placeholder') }}">{{ text_content | default('') }}</textarea>
+        </div>
+
+        <div class="divider text-xs text-base-content/40 my-2">أو تحليل ملف صوتي مباشر</div>
+
+        <!-- حقل رفع التسجيل الصوتي -->
+        <div class="form-control">
+            <label class="label pb-1">
+                <span class="label-text font-medium text-xs text-base-content flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-secondary" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                    {{ _('ai_extract_audio_label') }}
+                </span>
+            </label>
+            <input type="file" name="audio_file" accept="audio/*"
+                class="file-input file-input-bordered file-input-sm w-full rounded-xl bg-base-100" />
+            <label class="label pt-1">
+                <span class="label-text-alt text-base-content/50 text-2xs">{{ _('ai_extract_audio_desc') }}</span>
+            </label>
+        </div>
+
+        <!-- مؤشر التحميل أثناء استدعاء الموديل -->
+        <div id="ai-extract-indicator"
+            class="htmx-indicator flex items-center justify-center gap-3 py-3 bg-secondary/5 rounded-xl border border-secondary/20 text-secondary">
+            <span class="loading loading-spinner loading-sm"></span>
+            <span class="text-xs font-semibold animate-pulse">جاري تحليل البيانات واستخراج الكيانات بالذكاء
+                الاصطناعي...</span>
+        </div>
+
+        <!-- أزرار الإجراءات -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-base-content/10">
+            <button type="button" class="btn btn-sm btn-ghost rounded-xl"
+                onclick="document.getElementById('ai_extract_modal')?.close()">
+                {{ _('btn_cancel') }}
+            </button>
+            <button type="submit"
+                class="btn btn-sm btn-secondary text-secondary-content rounded-xl gap-2 shadow-sm font-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>{{ _('ai_extract_btn_submit') }}</span>
+            </button>
+        </div>
+    </form>
+</div>

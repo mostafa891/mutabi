@@ -1,0 +1,72 @@
+name: Mutabi CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+concurrency:
+  group: nexuscrm-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: Ruff Lint, Alembic & Full Pytest Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus_ci_pass
+          POSTGRES_DB: nexuscrm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U nexus -d nexuscrm_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://nexus:nexus_ci_pass@localhost:5432/nexuscrm_test
+      REDIS_URL: redis://localhost:6379/0
+      SECRET_KEY: ci_test_secret_key_for_github_actions_only_32chars
+      ENVIRONMENT: test
+      APP_TIMEZONE: Africa/Cairo
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install Dependencies
+        run: uv sync --frozen --dev
+
+      - name: Run Ruff Lint Check
+        run: uv run ruff check src/ tests/
+
+      - name: Run Database Migrations
+        run: uv run alembic upgrade head
+
+      - name: Run Full Pytest Suite (Unit, Integration, Contracts & Security)
+        run: uv run pytest

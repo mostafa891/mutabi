@@ -1,0 +1,23 @@
+{
+  "name": "nexuscrm",
+  "version": "1.0.0",
+  "description": "> نظام إدارة علاقات العملاء (CRM) ذكي مبني بـ FastAPI + HTMX — يستخرج بيانات العملاء من المحادثات النصية بالذكاء الاصطناعي، ويوفر كانبان لإدارة المبيعات، ونظام تذاكر بمؤقت SLA، وبحث دلالي بالمعنى.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/nexuscrm/static/css/input.css -o ./src/nexuscrm/static/css/styles.css --minify",
+    "watch:css": "tailwindcss -i ./src/nexuscrm/static/css/input.css -o ./src/nexuscrm/static/css/styles.css --watch",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "autoprefixer": "^10.6.1",
+    "daisyui": "^4.12.24",
+    "postcss": "^8.5.30",
+    "tailwindcss": "^3.4.19"
+  }
+}

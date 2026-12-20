@@ -1,0 +1,145 @@
+{% from "macros/avatar.html" import render_avatar %}
+{% from "macros/icons.html" import icon %}
+{% set current_loc = get_locale() %}
+{% set _is_en = current_loc == 'en' %}
+<header class="navbar glass-navbar sticky top-0 z-40 px-2 sm:px-6 lg:px-8 border-b border-base-content/10 transition-all select-none" hx-boost="false">
+    <div class="w-full max-w-[1800px] mx-auto flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+        <!-- Brand / Logo (يظهر في الموبايل والتابلت <1024px) -->
+        <div class="flex items-center gap-1 sm:gap-2 min-w-0 shrink-0">
+            {% if current_user %}
+            {% set curr_path = request.url.path if request and request.url else '' %}
+            <!-- Mobile / Tablet Menu Dropdown (Hamburger for <lg) -->
+            <div class="dropdown lg:hidden">
+                <div tabindex="0" role="button" class="btn btn-ghost btn-circle btn-sm" aria-label="{{ 'Menu' if _is_en else 'القائمة' }}">
+                    {{ icon('menu', 'w-5 h-5 text-base-content') }}
+                </div>
+                <ul tabindex="0" class="dropdown-content z-50 menu p-2 shadow-2xl bg-base-100 rounded-2xl w-56 border border-base-content/10 mt-3 text-xs space-y-1">
+                    <li class="menu-title text-[10px] text-base-content/50 px-3 py-1 font-semibold">{{ 'Quick Menu' if _is_en else 'القائمة السريعة' }}</li>
+                    <li><a href="/" class="rounded-xl py-2 {% if curr_path == '/' %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_dashboard') }}</a></li>
+                    <li><a href="/contacts" class="rounded-xl py-2 {% if curr_path.startswith('/contacts') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_contacts') }}</a></li>
+                    <li><a href="/pipeline" class="rounded-xl py-2 {% if curr_path == '/pipeline' %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_pipeline') }}</a></li>
+                    <li><a href="/pipeline/workqueue" class="rounded-xl py-2 {% if curr_path.startswith('/pipeline/workqueue') %}font-bold text-primary bg-primary/10{% endif %}">{{ 'Sales Workqueue' if _is_en else 'طابور مهام المبيعات' }}</a></li>
+                    <li><a href="/calendar" class="rounded-xl py-2 {% if curr_path.startswith('/calendar') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_calendar') or ('Calendar' if _is_en else 'التقويم') }}</a></li>
+                    <li><a href="/tickets" class="rounded-xl py-2 {% if curr_path.startswith('/tickets') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_tickets') }}</a></li>
+                    <li><a href="/search" class="rounded-xl py-2 {% if curr_path.startswith('/search') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_search') }}</a></li>
+                    <li><a href="/workflows" class="rounded-xl py-2 {% if curr_path.startswith('/workflows') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_workflows') }}</a></li>
+                    <li><a href="/ai" class="rounded-xl py-2 {% if curr_path.startswith('/ai') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_ai') or ('AI Assistant' if _is_en else 'المساعد الذكي') }}</a></li>
+                    <li><a href="/analytics" class="rounded-xl py-2 {% if curr_path.startswith('/analytics') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_analytics') or ('Analytics' if _is_en else 'التحليلات') }}</a></li>
+                    <li><a href="/profile" class="rounded-xl py-2 {% if curr_path.startswith('/profile') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_profile_settings') }}</a></li>
+                    {% if current_user.role.value in ['admin', 'root'] %}
+                    <li><a href="/team" class="rounded-xl py-2 {% if curr_path.startswith('/team') %}font-bold text-primary bg-primary/10{% endif %}">{{ _('nav_team') }}</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- Mobile & Tablet Brand Logo (hidden on lg+ where desktop sidebar is active) -->
+            <a href="/" class="{% if current_user %}lg:hidden{% endif %} btn btn-ghost normal-case text-base sm:text-lg font-bold tracking-tight gap-1.5 sm:gap-2.5 px-1 sm:px-2 min-w-0">
+                {% set size = "w-7 h-7 sm:w-8 sm:h-8" %}
+                {% include "components/logo.html" %}
+                <div class="flex flex-col items-start leading-none">
+                    <span class="font-bold text-sm sm:text-base text-base-content whitespace-nowrap">{{ 'Mutabi' if _is_en else 'مُتابِع' }}</span>
+                    <span class="hidden sm:block text-[10px] text-base-content/40">{{ _('workspace') }}</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Global Search Trigger / Omnibar (تابلت وديسكتوب) -->
+        <div class="hidden md:flex flex-1 min-w-0 max-w-xs lg:max-w-md gap-1.5">
+            {% if current_user %}
+            <button type="button" onclick="window.openQuickSearch()"
+               class="flex w-full items-center justify-between py-1.5 px-3 rounded-xl border border-base-content/10 bg-base-100 hover:bg-base-200/70 text-base-content/60 hover:text-base-content text-xs transition-all shadow-2xs group min-w-0"
+               title="{{ 'Quick Search (Ctrl+K) — Instant text' if _is_en else 'البحث السريع (Ctrl+K) — نصي فوري' }}">
+                <div class="flex items-center gap-2 min-w-0">
+                    {{ icon('search', 'w-4 h-4 text-primary group-hover:scale-110 transition-transform shrink-0') }}
+                    <span class="truncate">{{ _('nav_search_placeholder_short') or ('Quick search...' if _is_en else 'بحث سريع في النظام...') }}</span>
+                </div>
+                <kbd class="kbd kbd-xs font-mono bg-base-200 border-base-content/15 text-[10px] shrink-0" dir="ltr">Ctrl+K</kbd>
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- User Profile & Productivity Actions -->
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            {% if current_user %}
+            <!-- زر البحث للموبايل -->
+            <button type="button" onclick="window.openQuickSearch()"
+                    class="md:hidden btn btn-ghost btn-circle btn-sm border border-base-content/10 text-primary"
+                    aria-label="{{ 'Quick Search' if _is_en else 'البحث السريع' }}" title="{{ 'Quick Search (Ctrl+K)' if _is_en else 'البحث السريع (Ctrl+K)' }}">
+                {{ icon('search', 'w-4 h-4') }}
+            </button>
+            {% endif %}
+
+            <!-- زر تبديل اللغة (Language Switcher: Arabic / English) -->
+            <a href="/set-locale?lang={{ 'en' if current_loc == 'ar' else 'ar' }}"
+               hx-post="/set-locale?lang={{ 'en' if current_loc == 'ar' else 'ar' }}"
+               class="btn btn-ghost btn-sm rounded-xl px-2 sm:px-2.5 text-xs font-bold text-base-content/80 hover:text-base-content hover:bg-base-200 border border-base-content/10 flex items-center gap-1.5 transition-all"
+               title="{{ 'Switch to English' if current_loc == 'ar' else 'التحويل إلى العربية' }}"
+               aria-label="Language Switcher">
+                {{ icon('languages', 'w-4 h-4 text-primary') }}
+                <span class="hidden sm:inline">{{ 'English' if current_loc == 'ar' else 'العربية' }}</span>
+            </a>
+
+            <!-- زر تبديل الوضع النهاري / الليلي -->
+            <button type="button"
+                    id="theme-toggle-btn"
+                    onclick="toggleTheme()"
+                    class="btn btn-ghost btn-circle btn-sm text-base-content/70 hover:text-base-content hover:bg-base-200 border border-base-content/10"
+                    title="{{ 'Toggle light / dark theme' if _is_en else 'تبديل الوضع النهاري / الليلي' }}"
+                    aria-label="{{ 'Toggle theme' if _is_en else 'تبديل المظهر' }}">
+                <span id="theme-sun-icon" class="hidden">{{ icon('sun', 'w-4 h-4 text-amber-400', '1.75') }}</span>
+                <span id="theme-moon-icon">{{ icon('moon', 'w-4 h-4 text-base-content/70', '1.75') }}</span>
+            </button>
+
+            {% if current_user and not (demo_hide_advanced_nav() if demo_hide_advanced_nav is defined else false) %}
+            <!-- زر المساعد الذكي (AI Copilot Non-blocking Flyout Trigger) -->
+            <button type="button"
+                    id="copilot-toggle-btn"
+                    onclick="window.toggleCopilot()"
+                    class="btn btn-ghost btn-circle btn-sm text-accent hover:bg-accent/15 border border-accent/25 transition-all shadow-xs"
+                    title="{{ 'AI Copilot (Mutabi Copilot)' if _is_en else 'المساعد الذكي (Mutabi Copilot)' }}"
+                    aria-label="Mutabi Copilot">
+                {{ icon('sparkles', 'w-4 h-4') }}
+            </button>
+            {% endif %}
+            {% if current_user %}
+
+            <!-- القائمة المنسدلة للمستخدم -->
+            <div class="dropdown dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2 rounded-xl border border-base-content/10 bg-base-200/40 hover:bg-base-200 px-1.5 sm:px-2.5 h-9 min-h-0 flex items-center">
+                    {{ render_avatar(current_user, size='xs') }}
+                    <div class="hidden sm:flex flex-col items-start text-start leading-tight max-w-[110px] lg:max-w-[140px]">
+                        <span class="font-bold text-xs truncate w-full">{{ current_user.full_name or current_user.email }}</span>
+                        <span class="text-[9px] text-base-content/60 uppercase font-mono tracking-wider truncate">{{ current_user.role.value }}</span>
+                    </div>
+                </div>
+                <ul tabindex="0" class="dropdown-content z-50 menu p-2 shadow-xl bg-base-100 rounded-2xl w-56 border border-base-content/10 mt-2 text-xs">
+                    <li class="menu-title text-[10px] text-base-content/50 uppercase tracking-wider px-3 py-1 font-mono">{{ current_user.email }}</li>
+                    <li>
+                        <a href="/profile" class="font-medium hover:bg-base-200 rounded-xl py-2 flex items-center gap-2 {% if curr_path.startswith('/profile') %}bg-primary/10 text-primary font-bold{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            <span>{{ _('nav_profile_settings') }}</span>
+                        </a>
+                    </li>
+                    {% if current_user.role.value in ['admin', 'root'] %}
+                    <li>
+                        <a href="/team" class="font-medium hover:bg-base-200 rounded-xl py-2 flex items-center gap-2 {% if curr_path.startswith('/team') %}bg-primary/10 text-primary font-bold{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <span>{{ _('nav_team') }}</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    <div class="divider my-1"></div>
+                    <li><a href="/auth/logout" hx-boost="false" class="text-error font-medium hover:bg-error/10 rounded-xl py-2">{{ _('nav_logout') }}</a></li>
+                </ul>
+            </div>
+            {% else %}
+            <a href="/auth/login" class="btn btn-primary btn-sm rounded-xl px-4 font-bold shadow-md shadow-primary/20">{{ _('nav_login') }}</a>
+            {% endif %}
+        </div>
+    </div>
+</header>

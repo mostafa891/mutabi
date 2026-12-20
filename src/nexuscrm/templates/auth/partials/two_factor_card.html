@@ -1,0 +1,70 @@
+<div id="twofa-card" class="pt-4 border-t border-base-200/80 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-xs sm:text-sm text-base-content block">{{ _('twofa_section_title') }}</span>
+                {% if current_user.is_2fa_enabled %}
+                    <span class="badge badge-success badge-sm font-bold gap-1 text-[11px]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                        <span>{{ _('twofa_status_enabled') }}</span>
+                    </span>
+                {% else %}
+                    <span class="badge badge-ghost badge-sm text-base-content/60 font-medium text-[11px]">
+                        {{ _('twofa_status_disabled') }}
+                    </span>
+                {% endif %}
+            </div>
+            <p class="text-[11px] text-base-content/60 leading-relaxed max-w-xl">
+                {% if current_user.is_2fa_enabled %}
+                    {{ _('twofa_enabled_desc') }}
+                {% else %}
+                    {{ _('twofa_disabled_desc') }}
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            {% if current_user.is_2fa_enabled %}
+                <button
+                    type="button"
+                    hx-post="/profile/2fa/regenerate-backup-codes"
+                    hx-target="#twofa-modal-container"
+                    hx-swap="innerHTML"
+                    hx-disabled-elt="this"
+                    class="btn btn-ghost btn-xs border border-base-content/15 rounded-xl font-semibold gap-1.5"
+                    title="{{ _('twofa_btn_backup_codes_hint') }}"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                    <span>{{ _('twofa_btn_backup_codes') }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    onclick="document.getElementById('disable-2fa-modal').showModal()"
+                    class="btn btn-ghost btn-xs text-error hover:bg-error/10 border border-error/20 rounded-xl font-semibold gap-1.5"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                    </svg>
+                    <span>{{ _('twofa_btn_disable') }}</span>
+                </button>
+            {% else %}
+                <button
+                    type="button"
+                    hx-get="/profile/2fa/setup"
+                    hx-target="#twofa-modal-container"
+                    hx-swap="innerHTML"
+                    data-test="setup-2fa-btn"
+                    class="btn btn-primary btn-xs rounded-xl font-bold shadow-xs shadow-primary/20 gap-1.5 px-3 py-1.5 h-auto"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span>{{ _('twofa_btn_enable') }}</span>
+                </button>
+            {% endif %}
+        </div>
+    </div>
+</div>

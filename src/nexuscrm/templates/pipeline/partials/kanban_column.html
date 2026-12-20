@@ -1,0 +1,115 @@
+<!-- عمود المرحلة في لوحة الكانبان (Fixed-Width 280px Deals Kanban Column) -->
+{% set meta = stage_meta[stage] %}
+{% set column_deals = grouped_deals.get(stage.value, []) %}
+{% set stat = stage_stats.get(stage.value, {'count': 0, 'total_value': 0}) %}
+
+<div x-data="{
+        collapsed: localStorage.getItem('kanban_col_{{ stage.value }}') === 'true',
+        toggle() {
+            this.collapsed = !this.collapsed;
+            localStorage.setItem('kanban_col_{{ stage.value }}', this.collapsed);
+        }
+     }"
+     @mouseenter="if (window.isDraggingCard && collapsed) { collapsed = false; localStorage.setItem('kanban_col_{{ stage.value }}', 'false'); }"
+     :class="collapsed ? 'w-12 min-w-[48px] max-w-[48px]' : 'w-[280px] min-w-[280px] max-w-[280px]'"
+     class="flex flex-col self-stretch bg-base-200/50 rounded-2xl border border-base-content/10 shadow-xs transition-all duration-200 overflow-hidden shrink-0 select-none"
+     id="kanban-column-{{ stage.value }}"
+     data-stage="{{ stage.value }}">
+
+    <!-- عرض العمود عند الانكماش (Collapsed Vertical Rail) -->
+    <div x-show="collapsed"
+         x-cloak
+         @click="toggle()"
+         class="h-full flex flex-col items-center py-3 px-1.5 justify-between cursor-pointer group hover:bg-base-200/80 transition-colors w-full"
+         title="{{ _('expand_column') or 'انقر لتوسيع عمود' }} {{ meta.title }}">
+        <div class="flex flex-col items-center gap-2.5 w-full">
+            <button type="button"
+                    id="btn-expand-column-{{ stage.value }}"
+                    class="btn btn-ghost btn-xs btn-square text-base-content/50 group-hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                    title="{{ _('expand_column') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                </svg>
+            </button>
+            <span class="w-2.5 h-2.5 rounded-full bg-{{ meta.color }} shadow-sm"></span>
+            <span class="badge {{ meta.badge }} badge-xs font-mono font-bold px-1.5 py-0.5 rounded-md">
+                {{ stat.count }}
+            </span>
+        </div>
+
+        <!-- اسم المرحلة رأسياً -->
+        <div class="flex-1 flex items-center justify-center py-4">
+            <span class="font-extrabold text-xs text-base-content/70 whitespace-nowrap [writing-mode:vertical-rl] rotate-180 tracking-wide group-hover:text-base-content transition-colors">
+                {{ meta.title }}
+            </span>
+        </div>
+
+        <!-- القيمة المالية مختصرة عمودياً -->
+        <div class="text-[10px] text-base-content/50 font-mono [writing-mode:vertical-rl] rotate-180 tabular-nums">
+            {{ "{:,.0f}".format(stat.total_value) }}
+        </div>
+    </div>
+
+    <!-- 1. رأس العمود الثابت: Header - h-[62px] shrink-0 -->
+    <div id="stage-header-{{ stage.value }}"
+         x-show="!collapsed"
+         class="h-[62px] px-3.5 py-2 border-b border-base-content/10 bg-base-100/90 backdrop-blur shrink-0 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-{{ meta.color }} shadow-sm shadow-{{ meta.color }}/50 shrink-0"></span>
+                <h3 class="font-extrabold text-xs sm:text-sm text-base-content truncate max-w-[145px] leading-tight" title="{{ meta.title }}">
+                    {{ meta.title }}
+                </h3>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- عدد الصفقات -->
+                <span class="badge {{ meta.badge }} badge-sm font-mono font-bold px-2 py-0.5 rounded-lg">
+                    {{ stat.count }}
+                </span>
+                <!-- زر طي/إقفال العمود -->
+                <button type="button"
+                        id="btn-collapse-column-{{ stage.value }}"
+                        @click.stop="toggle()"
+                        class="btn btn-ghost btn-xs btn-square text-base-content/40 hover:text-base-content hover:bg-base-200 rounded-lg transition-colors"
+                        title="{{ _('collapse_column') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- إجمالي القيمة المالية في هذه المرحلة -->
+        <div class="flex items-center justify-between text-[11px] text-base-content/60 pt-1 border-t border-base-content/5">
+            <span>{{ _('stat_total_value') }}</span>
+            {% if stat.is_multi_currency %}
+            <span class="font-bold text-amber-500 inline-flex items-center gap-1" title="مجموع لقيم بعملات متعددة">
+                <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(stat.total_value) }}</bdi>
+                <span class="badge badge-warning badge-xs font-semibold">مختلط</span>
+            </span>
+            {% else %}
+            <span class="font-bold text-base-content/90 font-mono tabular-nums">{{ "{:,.0f}".format(stat.total_value) }} {{ stat.currency or _('currency_sar') }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 2. جسم البطاقات القابل للتمرير المستقل: Body - flex-1 min-h-0 overflow-y-auto مع p-2.5 space-y-2.5 -->
+    <div x-show="!collapsed"
+         class="kanban-sortable-column p-2.5 flex-1 min-h-0 max-h-[calc(100vh-18.5rem)] overflow-y-auto overflow-x-hidden flex flex-col space-y-2.5 scrollbar-thin scrollbar-thumb-base-content/20"
+         data-stage-id="{{ stage.value }}">
+        {% if column_deals | length > 0 %}
+            {% for deal in column_deals %}
+                {% include "pipeline/partials/kanban_card.html" %}
+            {% endfor %}
+        {% else %}
+            <!-- حالة العمود الفارغ -->
+            <div class="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-base-content/10 rounded-xl text-center text-base-content/30 my-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 stroke-1 mb-1.5 text-base-content/25" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-xs font-medium text-base-content/40">{{ _('no_deals_in_stage') }}</span>
+                <span class="text-[10px] text-base-content/30 mt-0.5">{{ _('drag_deal_here') }}</span>
+            </div>
+        {% endif %}
+    </div>
+</div>

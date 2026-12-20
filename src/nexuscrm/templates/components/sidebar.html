@@ -1,0 +1,216 @@
+{% from "macros/avatar.html" import render_avatar %}
+{% from "macros/icons.html" import icon %}
+{% set curr_path = request.url.path if request and request.url else '' %}
+{% set _is_en = (locale == 'en') if (locale is defined and locale) else (get_locale() == 'en') %}
+
+<!-- Enterprise Vertical Sidebar (القائمة الجانبية الرأسية الموحدة — lg+ 1024px) -->
+<aside id="crm-sidebar"
+       :class="sidebarCollapsed ? 'w-20' : 'w-64'"
+       class="hidden lg:flex flex-col shrink-0 bg-base-100 border-e border-base-content/10 transition-all duration-300 ease-in-out sticky top-0 h-screen z-40 select-none shadow-sm"
+       aria-label="{{ 'Main Sidebar Navigation' if _is_en else 'القائمة الجانبية الرئيسية' }}">
+
+    <!-- Top Workspace Branding + Collapse Toggle -->
+    <div class="h-16 px-4 flex items-center border-b border-base-content/10 transition-all overflow-hidden shrink-0"
+         :class="sidebarCollapsed ? 'justify-center' : 'justify-between'">
+        <a href="/" class="flex items-center gap-3 overflow-hidden text-base-content hover:opacity-90 transition-opacity">
+            <div class="shrink-0">
+                {% set size = "w-8 h-8" %}
+                {% include "components/logo.html" %}
+            </div>
+            <div x-show="!sidebarCollapsed"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-x-2"
+                 x-transition:enter-end="opacity-100 translate-x-0"
+                 class="flex flex-col leading-tight whitespace-nowrap overflow-hidden">
+                <span class="font-bold text-sm tracking-tight">{{ 'Mutabi' if _is_en else 'مُتابِع' }}</span>
+                <span class="text-[10px] text-base-content/50 font-semibold {% if _is_en %}tracking-wider{% endif %}">{{ _('workspace') }}</span>
+            </div>
+        </a>
+
+        <!-- Collapse / Expand Toggle Button -->
+        <button type="button"
+                @click="toggleSidebar()"
+                class="btn btn-ghost btn-circle btn-xs text-base-content/60 hover:text-base-content hover:bg-base-200 transition-transform"
+                :class="{ 'rotate-180': sidebarCollapsed }"
+                :title="sidebarCollapsed ? '{{ 'Expand sidebar' if _is_en else 'توسيع القائمة الجانبية' }}' : '{{ 'Collapse sidebar' if _is_en else 'طي القائمة الجانبية' }}'"
+                aria-label="{{ 'Toggle sidebar width' if _is_en else 'تبديل حجم القائمة الجانبية' }}">
+            {{ icon('chevron-left', 'w-4 h-4 rtl:rotate-180') }}
+        </button>
+    </div>
+
+    <!-- Navigation Suites (أجنحة النظام الأربعة) -->
+    <div class="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-3.5 scrollbar-thin scrollbar-thumb-base-300">
+
+        <!-- 1. جناح المبيعات والعملاء (Sales Suite) -->
+        <div class="space-y-0.5">
+            <div x-show="!sidebarCollapsed"
+                 class="px-3 pb-1 text-[10px] font-bold {% if _is_en %}uppercase tracking-wider{% endif %} text-base-content/40">
+                {{ _('suite_sales') or 'المبيعات' }}
+            </div>
+
+            <!-- الرئيسية -->
+            <a href="/"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path == '/' or curr_path == '/dashboard' %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_dashboard') }}' : null">
+                {{ icon('home', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_dashboard') }}</span>
+            </a>
+
+            <!-- العملاء -->
+            <a href="/contacts"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/contacts') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_contacts') }}' : null">
+                {{ icon('users', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_contacts') }}</span>
+            </a>
+
+            <!-- الصفقات والكانبان -->
+            <a href="/pipeline"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path == '/pipeline' %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_pipeline') }}' : null">
+                {{ icon('kanban', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_pipeline') }}</span>
+            </a>
+
+            <!-- طابور مهام المبيعات الموجهة (Guided Workqueue) -->
+            <a href="/pipeline/workqueue"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/pipeline/workqueue') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ 'Guided Workqueue' if _is_en else 'طابور المهام الموجهة' }}' : null">
+                {{ icon('list-checks', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis flex-1">{{ 'Workqueue' if _is_en else 'طابور المهام' }}</span>
+                <span x-show="!sidebarCollapsed" class="badge badge-primary badge-outline badge-xs font-mono font-bold">Smart</span>
+            </a>
+
+            {% if not (demo_hide_advanced_nav() if demo_hide_advanced_nav is defined else false) %}
+            <!-- التقويم والمهام -->
+            <a href="/calendar"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/calendar') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_calendar') or 'التقويم والمواعيد' }}' : null">
+                {{ icon('calendar', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_calendar') or 'التقويم' }}</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- 2. جناح الدعم الفني ومكتب المساعدة (Support Suite) -->
+        <div class="space-y-0.5">
+            <div x-show="!sidebarCollapsed"
+                 class="px-3 pb-1 text-[10px] font-bold {% if _is_en %}uppercase tracking-wider{% endif %} text-base-content/40">
+                {{ _('suite_support') or 'الدعم الفني' }}
+            </div>
+
+            <!-- التذاكر ومكتب المساعدة -->
+            <a href="/tickets"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/tickets') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_tickets') }}' : null">
+                {{ icon('ticket', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_tickets') }}</span>
+            </a>
+        </div>
+
+        <!-- 3. جناح الأتمتة والذكاء الاصطناعي (AI & Automation Suite) -->
+        <div class="space-y-0.5">
+            <div x-show="!sidebarCollapsed"
+                 class="px-3 pb-1 text-[10px] font-bold {% if _is_en %}uppercase tracking-wider{% endif %} text-base-content/40">
+                {{ _('suite_ai') or 'الذكاء والأتمتة' }}
+            </div>
+
+            <!-- البحث الدلالي والهجين -->
+            <a href="/search"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/search') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_search') }}' : null">
+                {{ icon('search', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_search') }}</span>
+            </a>
+
+            {% if not (demo_hide_advanced_nav() if demo_hide_advanced_nav is defined else false) %}
+            <!-- مسارات العمل المرئية -->
+            <a href="/workflows"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/workflows') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_workflows') }}' : null">
+                {{ icon('bolt', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_workflows') }}</span>
+            </a>
+            {% endif %}
+
+            <!-- استوديو الذكاء الاصطناعي -->
+            <a href="/ai"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/ai') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_ai') or 'استوديو الذكاء الاصطناعي' }}' : null">
+                {{ icon('sparkles', 'w-4 h-4 shrink-0 text-accent transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_ai') or 'مساعد الذكاء' }}</span>
+            </a>
+        </div>
+
+        <!-- 4. جناح الإدارة والعمليات (Management & Operations) -->
+        <div class="space-y-0.5">
+            <div x-show="!sidebarCollapsed"
+                 class="px-3 pb-1 text-[10px] font-bold {% if _is_en %}uppercase tracking-wider{% endif %} text-base-content/40">
+                {{ _('suite_management') or 'الإدارة' }}
+            </div>
+
+            {% if not (demo_hide_advanced_nav() if demo_hide_advanced_nav is defined else false) %}
+            <!-- التحليلات المتقدمة -->
+            <a href="/analytics"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/analytics') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_analytics') or 'لوحة التحليلات' }}' : null">
+                {{ icon('bar-chart', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_analytics') or 'التحليلات' }}</span>
+            </a>
+            {% endif %}
+
+            {% if current_user and current_user.role.value in ['admin', 'root'] %}
+            <!-- فريق العمل والصلاحيات -->
+            <a href="/team"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/team') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_team') }}' : null">
+                {{ icon('users', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_team') }}</span>
+            </a>
+            {% endif %}
+
+            <!-- الملف الشخصي -->
+            <a href="/profile"
+               :class="sidebarCollapsed ? 'justify-center px-0 tooltip tooltip-start' : 'px-3'"
+               class="flex items-center gap-3 py-2 rounded-xl text-xs font-medium transition-all group relative {% if curr_path.startswith('/profile') %}bg-primary text-primary-content font-bold shadow-sm shadow-primary/25{% else %}text-base-content/75 hover:bg-base-200 hover:text-base-content{% endif %}"
+               :data-tip="sidebarCollapsed ? '{{ _('nav_profile_settings') }}' : null">
+                {{ icon('settings', 'w-4 h-4 shrink-0 transition-transform group-hover:scale-105') }}
+                <span x-show="!sidebarCollapsed" class="whitespace-nowrap overflow-hidden text-ellipsis">{{ _('nav_profile_settings') }}</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Bottom User Snapshot -->
+    {% if current_user %}
+    <div class="p-2.5 border-t border-base-content/10 bg-base-200/40 shrink-0">
+        <div class="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-base-200 transition-colors"
+             :class="sidebarCollapsed ? 'justify-center p-1' : ''">
+            <div class="shrink-0">
+                {{ render_avatar(current_user, size='sm') }}
+            </div>
+            <div x-show="!sidebarCollapsed" class="flex flex-col min-w-0 flex-1 overflow-hidden">
+                <span class="font-bold text-xs text-base-content truncate leading-tight">{{ current_user.full_name or current_user.email }}</span>
+                <span class="text-[10px] text-base-content/50 font-mono uppercase tracking-wider truncate">{{ current_user.role.value }}</span>
+            </div>
+            <a x-show="!sidebarCollapsed"
+               href="/auth/logout"
+               class="btn btn-ghost btn-circle btn-xs text-error/70 hover:text-error hover:bg-error/10 shrink-0"
+               title="{{ _('nav_logout') }}"
+               aria-label="{{ _('nav_logout') }}">
+                {{ icon('log-out', 'w-4 h-4 rtl:rotate-180') }}
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</aside>

@@ -1,0 +1,64 @@
+<!-- تحديث رؤوس أعمدة الكانبان خارج النطاق عند سحب الصفقات (Out-Of-Band Swaps) -->
+{% set old_meta = stage_meta[old_stage] %}
+{% set old_stat = stage_stats.get(old_stage.value, {'count': 0, 'total_value': 0}) %}
+<div id="stage-header-{{ old_stage.value }}" hx-swap-oob="true" class="px-3.5 py-3 border-b border-base-content/10 bg-base-100/90 backdrop-blur shrink-0">
+    <div class="flex items-center justify-between gap-1.5 mb-1">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-{{ old_meta.color }} shadow-sm shadow-{{ old_meta.color }}/50 shrink-0"></span>
+            <h3 class="font-extrabold text-xs sm:text-sm text-base-content truncate leading-tight">
+                {{ old_meta.title }}
+            </h3>
+        </div>
+        <span class="badge {{ old_meta.badge }} badge-sm font-mono font-bold px-2 py-0.5 rounded-lg">
+            {{ old_stat.count }}
+        </span>
+    </div>
+    <div class="flex items-center justify-between text-[11px] text-base-content/60 pt-1 border-t border-base-content/5">
+        <span>القيمة الإجمالية:</span>
+        {% if old_stat.is_multi_currency %}
+        <span class="font-bold text-amber-500 inline-flex items-center gap-1" title="مجموع لقيم بعملات متعددة">
+            <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(old_stat.total_value) }}</bdi>
+            <span class="badge badge-warning badge-xs font-semibold">مختلط</span>
+        </span>
+        {% else %}
+        <span class="font-bold text-base-content/90"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(old_stat.total_value) }}</bdi> {{ old_stat.currency or 'ر.س' }}</span>
+        {% endif %}
+    </div>
+</div>
+
+{% set new_meta = stage_meta[new_stage] %}
+{% set new_stat = stage_stats.get(new_stage.value, {'count': 0, 'total_value': 0}) %}
+<div id="stage-header-{{ new_stage.value }}" hx-swap-oob="true" class="px-3.5 py-3 border-b border-base-content/10 bg-base-100/90 backdrop-blur shrink-0">
+    <div class="flex items-center justify-between gap-1.5 mb-1">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-{{ new_meta.color }} shadow-sm shadow-{{ new_meta.color }}/50 shrink-0"></span>
+            <h3 class="font-extrabold text-xs sm:text-sm text-base-content truncate leading-tight">
+                {{ new_meta.title }}
+            </h3>
+        </div>
+        <span class="badge {{ new_meta.badge }} badge-sm font-mono font-bold px-2 py-0.5 rounded-lg">
+            {{ new_stat.count }}
+        </span>
+    </div>
+    <div class="flex items-center justify-between text-[11px] text-base-content/60 pt-1 border-t border-base-content/5">
+        <span>القيمة الإجمالية:</span>
+        {% if new_stat.is_multi_currency %}
+        <span class="font-bold text-amber-500 inline-flex items-center gap-1" title="مجموع لقيم بعملات متعددة">
+            <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(new_stat.total_value) }}</bdi>
+            <span class="badge badge-warning badge-xs font-semibold">مختلط</span>
+        </span>
+        {% else %}
+        <span class="font-bold text-base-content/90"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(new_stat.total_value) }}</bdi> {{ new_stat.currency or 'ر.س' }}</span>
+        {% endif %}
+    </div>
+</div>
+
+<div id="pipeline-header-badges" hx-swap-oob="true" class="flex items-center gap-2">
+    <span class="badge badge-primary badge-sm font-bold" id="pipeline-total-deals">
+        <bdi dir="ltr" class="font-mono tabular-nums">{{ total_active }}</bdi> صفقة
+    </span>
+    <span class="badge badge-success/20 text-success border border-success/30 badge-sm font-bold" id="pipeline-total-value">
+        <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(total_value) }}</bdi> {% if is_multi_currency %}(عملات متعددة){% else %}ر.س{% endif %}
+    </span>
+</div>
+<span id="pipeline-active-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ total_active }}</span>

@@ -1,0 +1,519 @@
+{% from "macros/avatar.html" import render_avatar %}
+
+<!-- محتوى لوحة التقارير والتحليلات التنفيذية الذكية (Executive Intelligence Center) -->
+<div class="space-y-6" id="analytics-container">
+
+    <!-- 1. رأس الصفحة: العنوان الترحيبي والتنفيذي وزر التحديث اللحظي -->
+    <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-base-100 p-5 sm:p-6 rounded-3xl border border-base-content/10 shadow-xs">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="badge badge-primary badge-outline badge-sm">{{ _('nav_analytics') or 'التحليلات' }}</span>
+                <span class="text-xs text-base-content/50">Executive Intelligence & Pipeline Velocity</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content tracking-tight">
+                {{ _('analytics_page_title') or 'التقارير والتحليلات التنفيذية' }}
+            </h1>
+            <p class="text-xs sm:text-sm text-base-content/60 mt-1">
+                {{ _('analytics_page_desc') or 'تحليل تفاعلي حي لقمع المبيعات، كفاءة الـ SLA، وأسباب خسارة الصفقات ومصادر العملاء.' }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+            <!-- زر التحديث اللحظي السريع مع الحفاظ على التمرير -->
+            <button type="button"
+                class="btn btn-ghost btn-sm rounded-xl border border-base-content/10 hover:bg-base-200 p-2 gap-1.5"
+                title="{{ _('btn_refresh') or 'تحديث' }}" hx-get="/analytics?period={{ period }}"
+                hx-target="#analytics-container" hx-swap="outerHTML show:none">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/70" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span class="text-xs font-bold text-base-content/70">{{ _('btn_refresh') or 'تحديث' }}</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. شريط المؤشرات القيادية السريعة (Executive KPI Ribbon) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="analytics-kpi-ribbon">
+
+        <!-- إجمالي الإيرادات المحققة -->
+        <div
+            class="bg-base-100 border border-base-content/10 rounded-2xl p-4 shadow-2xs flex flex-col justify-between hover:border-success/30 transition-colors">
+            <div class="flex items-center justify-between text-xs text-base-content/60 mb-2">
+                <span class="font-bold">{{ _('kpi_won_revenue') or 'الإيرادات المحققة' }}</span>
+                <div class="w-7 h-7 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+            <div>
+                <div class="text-xl sm:text-2xl font-black text-success tracking-tight">
+                    <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(analytics.summary.won_revenue or 0) }}</bdi>
+                    <span class="text-xs font-normal text-base-content/50">{{ _('currency_sar') or 'ر.س' }}</span>
+                </div>
+                <div class="text-[11px] text-base-content/50 mt-1">
+                    <bdi dir="ltr" class="font-mono tabular-nums">{{ analytics.summary.won_count or 0 }}</bdi> {{ _('won_deals_subtitle') or 'صفقات رابحة' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- قيمة الصفقات النشطة في القمع -->
+        <div
+            class="bg-base-100 border border-base-content/10 rounded-2xl p-4 shadow-2xs flex flex-col justify-between hover:border-primary/30 transition-colors">
+            <div class="flex items-center justify-between text-xs text-base-content/60 mb-2">
+                <span class="font-bold">{{ _('kpi_pipeline_value') or 'قيمة الصفقات النشطة' }}</span>
+                <div class="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                </div>
+            </div>
+            <div>
+                <div class="text-xl sm:text-2xl font-black text-primary tracking-tight">
+                    <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(analytics.summary.pipeline_value or 0) }}</bdi>
+                    <span class="text-xs font-normal text-base-content/50">{{ _('currency_sar') or 'ر.س' }}</span>
+                </div>
+                <div class="text-[11px] text-base-content/50 mt-1">
+                    <bdi dir="ltr" class="font-mono tabular-nums">{{ analytics.summary.total_deals or 0 }}</bdi> {{ _('total_pipeline_deals_subtitle') or 'إجمالي صفقات القمع' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- معدل إغلاق الصفقات -->
+        <div
+            class="bg-base-100 border border-base-content/10 rounded-2xl p-4 shadow-2xs flex flex-col justify-between hover:border-info/30 transition-colors">
+            <div class="flex items-center justify-between text-xs text-base-content/60 mb-2">
+                <span class="font-bold">{{ _('kpi_win_rate') or 'معدل الإغلاق الناجح' }}</span>
+                <div class="w-7 h-7 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+            <div>
+                <div class="font-mono text-xl sm:text-2xl font-black text-info tracking-tight">
+                    {{ analytics.summary.win_rate }}%
+                </div>
+                <div class="text-[11px] text-base-content/50 mt-1">
+                    {{ _('win_rate_subtitle') or 'نسبة الصفقات المحسومة نجاحاً' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- نسبة الامتثال لـ SLA -->
+        <div
+            class="bg-base-100 border border-base-content/10 rounded-2xl p-4 shadow-2xs flex flex-col justify-between hover:border-warning/30 transition-colors">
+            <div class="flex items-center justify-between text-xs text-base-content/60 mb-2">
+                <span class="font-bold">{{ _('kpi_sla_compliance') or 'الالتزام باتفاقية SLA' }}</span>
+                <div
+                    class="w-7 h-7 rounded-xl {% if analytics.summary.sla_compliance and analytics.summary.sla_compliance >= 85 %}bg-emerald-500/10 text-emerald-500{% else %}bg-warning/10 text-warning{% endif %} flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+            </div>
+            <div>
+                <div
+                    class="font-mono text-xl sm:text-2xl font-black {% if analytics.summary.sla_compliance and analytics.summary.sla_compliance >= 85 %}text-emerald-500{% else %}text-warning{% endif %} tracking-tight">
+                    {{ analytics.summary.sla_compliance or 0 }}%
+                </div>
+                <div class="text-[11px] text-base-content/50 mt-1">
+                    <bdi dir="ltr" class="font-mono tabular-nums">{{ analytics.sla_metrics.resolved or 0 }}</bdi> تذكرة تم حلها (<bdi dir="ltr" class="font-mono tabular-nums">{{ analytics.sla_metrics.within_sla or 0 }}</bdi> ضمن مهلة <bdi dir="ltr" class="font-mono">SLA</bdi>)
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 3. مسار الإيرادات عبر الزمن (Revenue Trend) مع الفلتر الزمني المدمج مباشرة بالكرت -->
+    <div class="bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4"
+        id="revenue-trend-card">
+        <div
+            class="flex flex-col lg:flex-row lg:items-center lg:justify-between pb-3 border-b border-base-content/5 gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-xs"></span>
+                    <h2 class="text-sm sm:text-base font-extrabold text-base-content">
+                        {{ _('revenue_deals_trend') or 'مسار الإيرادات وتدفق الصفقات عبر الزمن' }}
+                    </h2>
+                </div>
+                <p class="text-xs text-base-content/50 mt-0.5">
+                    {{ _('revenue_deals_trend_desc') or 'حركة نمو المبيعات وحجم الصفقات المحققة للفترة المحددة.' }}
+                </p>
+            </div>
+
+            <div class="flex items-center gap-3 flex-wrap justify-between lg:justify-end">
+                <!-- مفتاح ألوان الرسم -->
+                <div class="flex items-center gap-3 text-xs">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1.5 bg-blue-500 rounded-sm"></span> {{
+                        _('chart_financial_val') or 'القيمة المالية' }}</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1.5 bg-emerald-500 rounded-sm"></span> {{
+                        _('chart_deals_count') or 'عدد الصفقات' }}</span>
+                </div>
+
+                <!-- أزرار الفلترة الزمنية المدمجة ملاصقة للرسم البياني بدون الحاجة لأي سكرول -->
+                <div
+                    class="flex items-center gap-1 p-1 bg-base-200/90 border border-base-content/10 rounded-2xl shadow-inner text-xs">
+                    {% set periods = [
+                    ('7d', _('period_7d') or 'آخر 7 أيام'),
+                    ('month', _('period_month') or 'هذا الشهر'),
+                    ('quarter', _('period_quarter') or 'هذا الربع'),
+                    ('year', _('period_year') or 'هذا العام'),
+                    ('all', _('period_all') or 'الكل')
+                    ] %}
+                    {% for p_key, p_label in periods %}
+                    <button type="button"
+                        class="px-2.5 py-1 rounded-xl font-bold transition-all {% if period == p_key %}bg-primary text-primary-content shadow-xs{% else %}text-base-content/70 hover:text-base-content hover:bg-base-300/60{% endif %}"
+                        hx-get="/analytics?period={{ p_key }}" hx-target="#analytics-container"
+                        hx-swap="outerHTML show:none">
+                        {{ p_label }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- حاوية الرسم البياني التفاعلي مع البيانات المشفرة كسمة data (AGENTS.md Rule 8) -->
+        <div id="revenue-trend-chart" class="w-full min-h-[220px]"
+            data-trend-chart='{{ analytics.trend_chart | tojson }}'></div>
+        <div id="analytics-trend-data" class="hidden" data-trend-chart='{{ analytics.trend_chart | tojson }}'></div>
+    </div>
+
+    <!-- 4. الصف الثاني: قمع المبيعات التفاعلي ومؤشر الـ SLA ومعدلات الاستجابة -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- أ. قمع المبيعات الذكي مع سرعة الصفقات ومعدل التحويل (Interactive Sales Funnel) -->
+        <div class="lg:col-span-7 bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between"
+            id="sales-funnel-card">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary shadow-xs"></span>
+                    <h2 class="text-sm font-extrabold text-base-content">
+                        {{ _('sales_pipeline_funnel') or 'قمع تحويل المبيعات والسرعة' }}
+                    </h2>
+                </div>
+                <span class="text-[11px] text-base-content/50">انقر على أي مرحلة للحفر والتفاصيل</span>
+            </div>
+
+            <!-- أشرطة مراحل القمع التفاعلية -->
+            <div class="space-y-3.5 py-1">
+                {% for step in analytics.funnel_steps %}
+                <div class="space-y-1.5 group cursor-pointer" data-stage-name="{{ step.stage }}"
+                    hx-get="/analytics/drilldown/{{ step.stage }}?period={{ period }}"
+                    hx-target="#analytics-drilldown-container" hx-swap="innerHTML"
+                    title="انقر لعرض صفقات مرحلة {{ _('stage_' ~ step.stage) or step.stage }}">
+
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-base-content group-hover:text-primary transition-colors">
+                                {{ _('stage_' ~ step.stage) or step.stage }}
+                            </span>
+                            {% if step.is_bottleneck %}
+                            <span class="badge badge-error badge-xs font-bold gap-1 py-1 px-1.5"
+                                title="نسبة تحويل منخفضة تشير لاختناق بيعي">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>{{ _('bottleneck') or 'اختناق' }}</span>
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <span class="text-base-content/60 text-[11px]">
+                                {{ _('average') or 'متوسط' }}: <strong class="text-base-content font-bold"><bdi dir="ltr" class="font-mono tabular-nums">{{ step.avg_days or 0 }}</bdi></strong> {{ _('day_unit') or 'يوم' }}
+                            </span>
+                            <span class="font-bold text-base-content">
+                                <bdi dir="ltr" class="font-mono tabular-nums">{{ step.count or 0 }}</bdi> {{ _('deals_word') or 'صفقات' }} · <strong class="text-primary"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(step.value or 0) }}</bdi> {{ _('currency_sar') or 'ر.س' }}</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- شريط العرض النسبي مع تأثير التحويم والتدرج -->
+                    <div
+                        class="w-full bg-base-200 h-5 rounded-xl overflow-hidden p-0.5 border border-base-content/5 flex items-center">
+                        <div class="h-full rounded-lg bg-primary/80 group-hover:bg-primary transition-all duration-300 flex items-center justify-end px-2"
+                            style="width: {{ step.width_pct or 0 }}%;">
+                            {% if step.width_pct and step.width_pct >= 25 %}
+                            <span class="text-[10px] text-primary-content font-mono font-bold leading-none">{{ step.count or 0 }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- مؤشر نسبة التحويل من المرحلة السابقة -->
+                    {% if not loop.first %}
+                    <div class="flex items-center justify-end text-[10px] text-base-content/50 gap-1 pt-0.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-base-content/40" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                        </svg>
+                        <span>{{ _('conversion_rate') or 'معدل التحويل' }}:</span>
+                        <strong
+                            class="{% if step.conv_rate and step.conv_rate >= 50 %}text-success{% elif step.conv_rate and step.conv_rate >= 30 %}text-warning{% else %}text-error{% endif %} font-bold">
+                            {{ step.conv_rate or 0 }}%
+                        </strong>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div
+                class="pt-3 border-t border-base-content/5 text-xs text-base-content/50 flex items-center justify-between">
+                <span>{{ _('pipeline_velocity_desc') or 'سرعة تحويل الصفقات من مرحلة لأخرى' }}</span>
+                <span class="text-primary font-bold">{{ _('click_to_view_stage_deals') or 'انقر لمعاينة صفقات المرحلة ←' }}</span>
+            </div>
+        </div>
+
+        <!-- ب. مؤشر الالتزام باتفاقية الـ SLA ورادار جودة الدعم -->
+        <div class="lg:col-span-5 bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between"
+            id="sla-gauge-card">
+            <div class="flex items-center justify-between mb-2 pb-3 border-b border-base-content/5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-success shadow-xs"></span>
+                    <h2 class="text-sm font-extrabold text-base-content">
+                        {{ _('sla_compliance_rate') or 'مؤشر الالتزام باتفاقية الـ SLA' }}
+                    </h2>
+                </div>
+                <span class="badge badge-success badge-sm badge-outline font-mono font-bold">
+                    {{ analytics.sla_metrics.compliance_pct }}%
+                </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-around gap-6 my-4">
+                <!-- الـ SVG Ring الدائري المتقن -->
+                <div class="relative flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="w-32 h-32">
+                        <circle cx="60" cy="60" r="50" class="stroke-base-200" stroke-width="10" fill="none"></circle>
+                        <circle cx="60" cy="60" r="50" class="stroke-success" stroke-width="10" fill="none"
+                            stroke-dasharray="{{ (((analytics.sla_metrics.compliance_pct or 0) * 3.14) | round(1)) }}, 314"
+                            stroke-linecap="round" transform="rotate(-90 60 60)"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span class="font-mono text-xl font-extrabold text-base-content tabular-nums">
+                            {{ analytics.sla_metrics.compliance_pct or 0 }}%
+                        </span>
+                        <span class="text-[10px] text-base-content/50 uppercase font-semibold">Compliance</span>
+                    </div>
+                </div>
+
+                <!-- إحصائيات الـ SLA الرقمية وسرعة الرد -->
+                <div class="space-y-2 text-xs w-full sm:w-auto">
+                    <div class="flex items-center justify-between gap-6 py-1 border-b border-base-content/5">
+                        <span class="text-base-content/70">{{ _('sla_on_time') or 'ضمن المهلة (On-Time)' }}:</span>
+                        <span class="font-mono font-bold text-success tabular-nums">{{ analytics.sla_metrics.within_sla or 0 }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-6 py-1 border-b border-base-content/5">
+                        <span class="text-base-content/70">{{ _('sla_breached') or 'مخترقة للـ SLA' }}:</span>
+                        <span class="font-mono font-bold text-error tabular-nums">{{ analytics.sla_metrics.breached or 0 }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-6 py-1 border-b border-base-content/5">
+                        <span class="text-base-content/70">{{ _('sla_resolved_tickets') or 'تذاكر تم حلها' }}:</span>
+                        <span class="font-mono font-bold text-info tabular-nums">{{ analytics.sla_metrics.resolved or 0 }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-6 py-1 border-b border-base-content/5">
+                        <span class="text-base-content/70">{{ _('avg_first_response') or 'متوسط وقت أول استجابة' }}:</span>
+                        <span class="font-bold text-primary"><bdi dir="ltr" class="font-mono tabular-nums">{{ analytics.sla_metrics.avg_first_response_hours or 0 }}</bdi> {{ _('hour_unit') or 'س' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-6 pt-1 font-bold">
+                        <span class="text-base-content/70">{{ _('avg_resolution_time') or 'متوسط وقت الحل النهائي' }}:</span>
+                        <span class="font-bold text-base-content"><bdi dir="ltr" class="font-mono tabular-nums">{{ analytics.sla_metrics.avg_resolution_hours or 0 }}</bdi> {{ _('hour_unit') or 'س' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                class="pt-3 border-t border-base-content/5 text-xs text-base-content/50 flex items-center justify-between">
+                <span>{{ _('total_tickets_period') or 'إجمالي تذاكر الفترة' }}: <strong
+                        class="font-mono text-base-content">{{ analytics.sla_metrics.total or 0 }}</strong></span>
+                <a href="/tickets" class="text-primary font-bold hover:underline inline-flex items-center py-1 px-1.5 rounded-lg hover:bg-primary/10 transition-colors">{{ _('view_tickets_queue') or 'عرض طابور التذاكر ←' }}</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 5. منطقة الحفر التفاعلي اللحظي (Drill-Down Container) تظهر أسفل القمع مباشرة -->
+    <div id="analytics-drilldown-container" class="transition-all"></div>
+
+    <!-- 6. الصف الثالث: لوحة صدارة الموظفين (Team Performance Leaderboard) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- أ. فرسان المبيعات الأكثر إغلاقاً للصفقات الرابحة -->
+        <div class="bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between"
+            id="sales-leaderboard-card">
+            <div>
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-secondary shadow-xs"></span>
+                        <h2 class="text-sm font-extrabold text-base-content">
+                            لوحة صدارة المبيعات (Top Sales Champions)
+                        </h2>
+                    </div>
+                    <span class="badge badge-secondary/15 text-secondary border-none badge-xs font-bold font-mono">Won
+                        Deals</span>
+                </div>
+
+                <div class="divide-y divide-base-content/5">
+                    {% for rep in analytics.leaderboard.sales_reps %}
+                    <div
+                        class="py-3 flex items-center justify-between gap-3 hover:bg-base-200/40 px-2 rounded-2xl transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="font-mono font-black text-xs text-base-content/40 w-4">{{ loop.index }}</span>
+                            {{ render_avatar(rep, size='xs') }}
+                            <div class="min-w-0">
+                                <span class="font-bold text-xs text-base-content block truncate">{{ rep.name }}</span>
+                                <span class="text-[10px] text-base-content/50 font-mono truncate block" dir="ltr">{{
+                                    rep.email }}</span>
+                            </div>
+                        </div>
+                        <div class="text-end shrink-0">
+                            <span class="font-bold text-sm text-success block"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(rep.won_value or 0) }}</bdi> ر.س</span>
+                            <span class="text-[10px] text-base-content/60"><bdi dir="ltr" class="font-mono tabular-nums">{{ rep.deals_won or 0 }}</bdi> صفقات رابحة</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="py-8 text-center text-xs text-base-content/40">
+                        لا توجد صفقات رابحة مسجلة خلال الفترة.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="pt-3 border-t border-base-content/5 text-xs text-base-content/50">
+                <span>تحديث مستمر بناءً على الصفقات المحسومة</span>
+            </div>
+        </div>
+
+        <!-- ب. أبطال الدعم الفني وسرعة الحل والـ SLA -->
+        <div class="bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between"
+            id="support-leaderboard-card">
+            <div>
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-warning shadow-xs"></span>
+                        <h2 class="text-sm font-extrabold text-base-content">
+                            لوحة صدارة الدعم الفني (Support Heroes)
+                        </h2>
+                    </div>
+                    <span
+                        class="badge badge-warning/15 text-warning border-none badge-xs font-bold font-mono">Resolved</span>
+                </div>
+
+                <div class="divide-y divide-base-content/5">
+                    {% for rep in analytics.leaderboard.support_reps %}
+                    <div
+                        class="py-3 flex items-center justify-between gap-3 hover:bg-base-200/40 px-2 rounded-2xl transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="font-mono font-black text-xs text-base-content/40 w-4">{{ loop.index }}</span>
+                            {{ render_avatar(rep, size='xs') }}
+                            <div class="min-w-0">
+                                <span class="font-bold text-xs text-base-content block truncate">{{ rep.name }}</span>
+                                <span class="text-[10px] text-base-content/50 font-mono truncate block" dir="ltr">{{ rep.email }}</span>
+                            </div>
+                        </div>
+                        <div class="text-end shrink-0">
+                            <span class="font-bold text-sm text-info block"><bdi dir="ltr" class="font-mono tabular-nums">{{ rep.resolved or 0 }}</bdi> تذكرة</span>
+                            <span
+                                class="text-[10px] {% if rep.compliance and rep.compliance >= 90 %}text-success{% else %}text-warning{% endif %} font-bold">
+                                <bdi dir="ltr" class="font-mono tabular-nums">{{ rep.compliance or 0 }}%</bdi> التزام بالـ <bdi dir="ltr" class="font-mono">SLA</bdi>
+                            </span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="py-8 text-center text-xs text-base-content/40">
+                        لا توجد تذاكر محلولة خلال الفترة.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="pt-3 border-t border-base-content/5 text-xs text-base-content/50">
+                <span>قياس كفاءة الحل ونسبة عدم اختراق الـ SLA</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 7. الصف الرابع: أسباب فقد الصفقات ومصادر اكتساب العملاء -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- أسباب خسارة الصفقات -->
+        <div class="bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs" id="loss-reasons-card">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-error shadow-xs"></span>
+                    <h2 class="text-sm font-extrabold text-base-content">
+                        {{ _('deal_loss_reasons') or 'أسباب خسارة الصفقات (Lost Reasons)' }}
+                    </h2>
+                </div>
+                <span class="badge badge-ghost badge-sm font-mono">{{ analytics.loss_reasons|length }}</span>
+            </div>
+
+            <div class="space-y-3">
+                {% for item in analytics.loss_reasons %}
+                <div class="flex items-center justify-between text-xs border-b border-base-content/5 pb-2.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-error/70 shrink-0" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span class="font-semibold text-base-content truncate">{{ item.reason }}</span>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="badge badge-sm bg-error/10 text-error border-0 font-bold"><bdi dir="ltr" class="font-mono tabular-nums">{{ item.count or 0 }}</bdi> صفقات</span>
+                        <span class="text-base-content/70"><bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(item.lost_value or 0) }}</bdi> ر.س</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="py-8 text-center text-xs text-base-content/40">
+                    <span>لا توجد صفقات خاسرة مسجلة للفترة المحددة.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- توزيع العملاء حسب قناة الاكتساب -->
+        <div class="bg-base-100 border border-base-content/10 rounded-3xl p-5 sm:p-6 shadow-xs" id="lead-sources-card">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-info shadow-xs"></span>
+                    <h2 class="text-sm font-extrabold text-base-content">
+                        {{ _('lead_sources_distribution') or 'توزيع العملاء حسب قناة الاكتساب' }}
+                    </h2>
+                </div>
+                <span class="badge badge-ghost badge-sm font-mono">{{ analytics.lead_sources|length }}</span>
+            </div>
+
+            <div class="space-y-3">
+                {% for src in analytics.lead_sources %}
+                <div class="flex items-center justify-between text-xs border-b border-base-content/5 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-info/60"></span>
+                        <span class="font-semibold uppercase tracking-wider text-base-content">{{ src.source }}</span>
+                    </div>
+                    <span class="font-bold text-base-content/90"><bdi dir="ltr" class="font-mono tabular-nums">{{ src.count }}</bdi> عميل</span>
+                </div>
+                {% else %}
+                <div class="py-8 text-center text-xs text-base-content/40">
+                    <span>لا توجد بيانات قنوات كافية للفترة المحددة.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,121 @@
+{% import "macros/ui.html" as ui %}
+
+{% if not query %}
+    <!-- الحالة الابتدائية: قبل بدء البحث -->
+    <div class="card bg-base-100 border border-base-content/10 rounded-3xl p-10 text-center shadow-xs">
+        <div class="w-16 h-16 rounded-3xl bg-primary/10 text-primary mx-auto flex items-center justify-center mb-4 border border-primary/20">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+        </div>
+        <h3 class="text-base font-bold text-base-content">{{ _('search_intro_title') }}</h3>
+        <p class="text-xs text-base-content/60 mt-1 max-w-md mx-auto leading-relaxed">
+            {{ _('search_intro_desc') }}
+        </p>
+    </div>
+{% elif result and result.items %}
+    <!-- إحصائيات البحث السريع -->
+    <div class="flex items-center justify-between gap-3 px-2 mb-4 text-xs text-base-content/60">
+        <div>
+            {{ _('search_results_found', count=result.total_results) }}
+            "<span class="font-bold text-base-content">{{ query }}</span>"
+        </div>
+        <div class="flex items-center gap-1.5 font-mono text-[11px] bg-base-200/60 py-1 px-2.5 rounded-lg border border-base-content/5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span><bdi dir="ltr" class="font-mono tabular-nums">{{ result.execution_time_ms }}</bdi> ms</span>
+        </div>
+    </div>
+
+    <!-- شبكة بطاقات النتائج -->
+    <div class="space-y-3.5">
+        {% for item in result.items %}
+            <div class="card bg-base-100 border border-base-content/10 rounded-2xl p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="space-y-2 flex-1 min-w-0">
+                        <!-- ترويسة البطاقة: النوع واسم العميل -->
+                        <div class="flex items-center gap-2 flex-wrap">
+                            {% if item.target_type == "ticket" %}
+                                <span class="badge badge-sm badge-warning/15 text-warning font-semibold rounded-lg border-0 text-[11px]">
+                                    {{ _('search_result_ticket') }}
+                                </span>
+                            {% elif item.target_type == "contact" %}
+                                <span class="badge badge-sm badge-info/15 text-info font-semibold rounded-lg border-0 text-[11px]">
+                                    {{ _('search_result_contact') }}
+                                </span>
+                            {% elif item.target_type == "deal" %}
+                                <span class="badge badge-sm badge-accent/15 text-accent font-semibold rounded-lg border-0 text-[11px]">
+                                    {{ _('search_result_deal') or 'صفقة بيعية' }}
+                                </span>
+                            {% else %}
+                                <span class="badge badge-sm badge-primary/15 text-primary font-semibold rounded-lg border-0 text-[11px]">
+                                    {{ _('search_result_interaction') }}
+                                </span>
+                            {% endif %}
+
+                            {% if item.contact_name %}
+                                <span class="text-xs text-base-content/60 flex items-center gap-1">
+                                    <span>{{ _('search_customer_label') }}</span>
+                                    <strong class="text-base-content">{{ item.contact_name }}</strong>
+                                </span>
+                            {% endif %}
+
+                            {% if item.match_reason %}
+                                <span class="badge badge-sm badge-outline text-base-content/70 rounded-lg text-[10px]">
+                                    {{ item.match_reason }}
+                                </span>
+                            {% endif %}
+
+                            {% if item.created_at %}
+                                <span class="text-[11px] text-base-content/40 font-mono">
+                                    <bdi dir="ltr" class="tabular-nums">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi>
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <!-- عنوان النتيجة مع رابط مباشر -->
+                        <h4 class="font-bold text-sm sm:text-base text-base-content hover:text-primary transition-colors">
+                            <a href="{{ item.url }}" class="hover:underline">
+                                {{ item.title }}
+                            </a>
+                        </h4>
+
+                        <!-- المقتطف النصي المطابق -->
+                        <p class="text-xs text-base-content/70 leading-relaxed line-clamp-2">
+                            {{ item.snippet }}
+                        </p>
+                    </div>
+
+                    <!-- شارة نسبة التطابق الدلالي -->
+                    <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-base-content/5">
+                        <div class="flex items-center gap-1.5 bg-{{ item.badge_variant }}/10 text-{{ item.badge_variant }} border border-{{ item.badge_variant }}/20 py-1 px-3 rounded-xl">
+                            <span class="w-2 h-2 rounded-full bg-{{ item.badge_variant }} animate-pulse"></span>
+                            <span class="font-mono font-bold text-xs"><bdi dir="ltr" class="tabular-nums">{{ item.similarity_percent }}%</bdi> {{ _('similarity_match') }}</span>
+                        </div>
+                        <a href="{{ item.url }}" class="btn btn-ghost btn-xs rounded-lg gap-1 text-primary hover:bg-primary/10">
+                            <span>{{ _('view_details') }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <!-- حالة الفراغ: لم يتم العثور على نتائج -->
+    <div class="card bg-base-100 border border-base-content/10 rounded-3xl p-10 text-center shadow-xs">
+        {% set search_empty_icon %}
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        {% endset %}
+        {{ ui.empty_state(
+            title=_('search_empty_title'),
+            description=_('search_empty_desc'),
+            icon_svg=search_empty_icon
+        ) }}
+    </div>
+{% endif %}

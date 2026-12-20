@@ -1,0 +1,37 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+demo_dist/
+wheels/
+*.egg-info
+
+# Virtual environments & secrets
+.venv
+.env
+
+# Test artifacts, recordings & local caches
+tests/e2e/artifacts/
+.audit_state/
+.archify/
+.hypothesis/
+handoff/
+demo_recordings/
+
+# Standalone external assets (hosted separately)
+landing/
+ee/
+
+# Node / Frontend Build
+node_modules/
+
+# Agent Skills & IDE Local Config
+.agents/
+.antigravity/
+.vscode/
+scratch/
+docs/videos/*.webm
+.DS_Store
+.tmp/
+repomix-context.*

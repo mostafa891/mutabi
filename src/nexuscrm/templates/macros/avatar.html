@@ -1,0 +1,59 @@
+{% macro user_silhouette(size_class="w-8 h-8", extra_class="") %}
+<div class="{{ size_class }} {{ extra_class }} rounded-xl bg-base-200/80 border border-base-content/10 flex items-center justify-center text-base-content/60 shrink-0">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="w-3/5 h-3/5" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+  </svg>
+</div>
+{% endmacro %}
+
+{% macro render_avatar(user, size="md", extra_class="") %}
+{% set size_classes = {
+    '2xs': 'w-5 h-5 rounded-md text-[10px]',
+    'xs': 'w-6 h-6 rounded-lg text-xs font-bold',
+    'sm': 'w-7 h-7 rounded-lg text-xs font-bold',
+    'md': 'w-10 h-10 rounded-xl text-sm font-bold',
+    'lg': 'w-12 h-12 rounded-xl text-base font-bold',
+    'xl': 'w-14 h-14 rounded-2xl text-lg font-bold'
+} %}
+{% set s_cls = size_classes.get(size, size) %}
+{% set avatar_src = user.avatar_url if user and user.avatar_url else None %}
+{% set user_title = (user.full_name or user.name or user.email or '') if user else '' %}
+
+{# استخراج الحروف الأولى (Initials) بدقة للأسماء العربية والإنجليزية للتمييز البصري الفوري #}
+{% set raw_name = user_title.strip() %}
+{% set parts = raw_name.split() %}
+{% if parts|length >= 2 %}
+    {% set initials = (parts[0][0] + parts[1][0])|upper %}
+{% elif parts|length == 1 and parts[0]|length >= 1 %}
+    {% set initials = (parts[0][:2])|upper %}
+{% else %}
+    {% set initials = '' %}
+{% endif %}
+
+{# لوحة ألوان دلالية هيدروجينية ثابتة متناسقة لـ Dark/Light #}
+{% set color_palettes = [
+    'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/25',
+    'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/25',
+    'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25',
+    'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/25',
+    'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/25',
+    'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/25'
+] %}
+{% set color_idx = (raw_name|length) % 8 %}
+{% set color_cls = color_palettes[color_idx] %}
+
+<div class="avatar shrink-0 {{ extra_class }}" {% if user_title %}title="{{ user_title }}"{% endif %}>
+    <div class="{{ s_cls }} border flex items-center justify-center overflow-hidden shadow-2xs select-none bg-base-200/80 border-base-content/10 text-base-content/60">
+        {% if avatar_src %}
+            <img src="{{ avatar_src }}" alt="{{ user_title }}" class="w-full h-full object-cover">
+        {% else %}
+            {# Silhouette SVG — required by standards; letter-avatars are forbidden #}
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3/5 h-3/5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}

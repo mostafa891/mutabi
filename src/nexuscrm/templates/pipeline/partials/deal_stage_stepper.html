@@ -1,0 +1,26 @@
+<!-- شريط مسار المراحل التفاعلي في تفاصيل الصفقة (Interactive Stage Pipeline Stepper) -->
+<div class="bg-base-100 p-5 rounded-3xl border border-base-content/10 shadow-sm" id="deal-stage-stepper-container">
+    <h3 class="text-xs font-bold text-base-content/60 uppercase tracking-wider mb-3">
+        المرحلة البيعية الحالية (انقر لنقل الصفقة فورياً):
+    </h3>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        {% for st in stages %}
+            {% set m = stage_meta[st] %}
+            {% set is_active = (st == deal.stage) %}
+            <button type="button"
+                    class="btn btn-sm rounded-xl text-xs flex items-center justify-between transition-all {% if is_active %}btn-{{ m.color }} shadow-md text-white font-bold{% else %}btn-ghost border border-base-content/10 hover:border-{{ m.color }} text-base-content/70{% endif %}"
+                    hx-patch="/pipeline/deals/{{ deal.id }}/stage"
+                    hx-vals='{"stage": "{{ st.value }}"}'
+                    hx-target="#deal-stage-stepper-container"
+                    hx-disabled-elt="this"
+                    hx-swap="outerHTML">
+                <span class="truncate">{{ m.title }}</span>
+                {% if is_active %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+                {% endif %}
+            </button>
+        {% endfor %}
+    </div>
+</div>

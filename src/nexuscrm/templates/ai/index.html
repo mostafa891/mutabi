@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+
+{% block title %}المساعد الذكي والاستخراج متعدد الوسائط — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- 1. ترويسة الصفحة ومؤشرات القياس الحية -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="badge badge-accent badge-outline badge-sm font-mono">HYBRID AI & pgvector</span>
+                <span class="badge badge-success badge-sm gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success-content animate-pulse"></span>
+                    محرك RAG نشط
+                </span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content">
+                المساعد الذكي والاستخراج متعدد الوسائط
+            </h1>
+            <p class="text-xs sm:text-sm text-base-content/60 mt-1">
+                مرصد الذكاء الاصطناعي الهجين، استخراج الكيانات من المستندات والصوتيات، واسترجاع المعرفة المنضبط دلالياً.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <button type="button"
+                    class="btn btn-outline btn-accent rounded-xl gap-2 font-bold text-xs sm:text-sm"
+                    hx-get="/ai/extract/modal"
+                    hx-target="#ai-modal-body"
+                    hx-swap="innerHTML"
+                    onclick="ai_extract_modal.showModal()">
+                {{ icon('upload', 'w-4 h-4') }}
+                <span>مختبر الاستخراج الذكي</span>
+            </button>
+
+            <button type="button"
+                    class="btn btn-primary rounded-xl gap-2 shadow-lg shadow-primary/20 font-bold text-xs sm:text-sm"
+                    onclick="window.openCopilot()">
+                {{ icon('sparkles', 'w-4 h-4') }}
+                <span>فتح درج Copilot</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. شريط القدرات البنيوية الحقيقية (AI Architecture & Governance Grid) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="card bg-base-100 border border-base-200 rounded-2xl shadow-xs p-4 min-w-0">
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-xs text-base-content/60 mb-2">
+                <span class="font-medium">فهرس المتجهات pgvector</span>
+                <span class="badge badge-xs badge-success font-mono shrink-0">HNSW</span>
+            </div>
+            <div class="flex items-baseline flex-wrap gap-2">
+                <bdi dir="ltr" class="text-2xl font-bold font-mono tabular-nums text-base-content">384</bdi>
+                <span class="text-xs text-base-content/60">أبعاد (<bdi dir="ltr" class="font-mono">Cosine</bdi>)</span>
+            </div>
+            <p class="text-[11px] text-base-content/50 mt-1">فهرسة دلالية للعملاء والتذاكر والصفقات بالخلفية</p>
+        </div>
+
+        <div class="card bg-base-100 border border-base-200 rounded-2xl shadow-xs p-4 min-w-0">
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-xs text-base-content/60 mb-2">
+                <span class="font-medium">المراجعة البشرية المسبقة</span>
+                <span class="badge badge-xs badge-info font-mono shrink-0">HITL Gate</span>
+            </div>
+            <div class="flex items-baseline flex-wrap gap-2">
+                <span class="text-xl font-bold text-info">اعتماد قبل الحفظ</span>
+            </div>
+            <p class="text-[11px] text-base-content/50 mt-1">لا يُدرج أي عميل أو صفقة إلا بعد مراجعة الموظف</p>
+        </div>
+
+        <div class="card bg-base-100 border border-base-200 rounded-2xl shadow-xs p-4 min-w-0">
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-xs text-base-content/60 mb-2">
+                <span class="font-medium">شفافية المزود والتكلفة</span>
+                <span class="badge badge-xs badge-secondary font-mono shrink-0">BYOK</span>
+            </div>
+            <div class="flex items-baseline flex-wrap gap-2">
+                <bdi dir="ltr" class="text-sm font-bold font-mono text-secondary truncate">LiteLLM</bdi>
+            </div>
+            <p class="text-[11px] text-base-content/50 mt-1">بمفتاحك الخاص (<bdi dir="ltr" class="font-mono">Gemini / Ollama</bdi>) دون رسوم خفية</p>
+        </div>
+
+        <div class="card bg-base-100 border border-base-200 rounded-2xl shadow-xs p-4 min-w-0">
+            <div class="flex items-center justify-between flex-wrap gap-1.5 text-xs text-base-content/60 mb-2">
+                <span class="font-medium">عزل الصلاحيات الأمني</span>
+                <span class="badge badge-xs badge-primary shrink-0">RBAC</span>
+            </div>
+            <div class="flex items-baseline flex-wrap gap-2">
+                <span class="text-xl font-bold text-primary">نطاق الموظف</span>
+            </div>
+            <p class="text-[11px] text-base-content/50 mt-1">منع تسريب صفقات الآخرين والملاحظات الداخلية في RAG</p>
+        </div>
+    </div>
+
+    <!-- 3. مساحة العمل التفاعلية (Workbench Dual Column) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- مختبر الاستخراج الذكي -->
+        <div class="card bg-base-100 border border-base-200 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xs min-w-0">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-base-200 pb-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center text-accent shrink-0">
+                        {{ icon('sparkles', 'w-5 h-5') }}
+                    </div>
+                    <h2 class="text-base font-bold text-base-content">مختبر الاستخراج متعدد الوسائط (<bdi dir="ltr">Multimodal Staging</bdi>)</h2>
+                </div>
+                <span class="badge badge-sm badge-outline shrink-0 font-mono" dir="ltr">HITL Workflow</span>
+            </div>
+
+            <p class="text-xs text-base-content/70 leading-relaxed">
+                ألصق نصوص المحادثات، عقود العملاء، أو ارفع تسجيلاً صوتياً ليقوم الذكاء الاصطناعي باستخراج بيانات العميل والصفقات تلقائياً وعرضها في نافذة مراجعة بشرية قبل الحفظ.
+            </p>
+
+            <form hx-post="/ai/extract"
+                  hx-encoding="multipart/form-data"
+                  hx-target="#ai-modal-body"
+                  hx-swap="innerHTML"
+                  hx-disabled-elt="find button[type='submit']"
+                  onsubmit="return window.handleInlineAiExtractSubmit(event, this)"
+                  class="p-4 rounded-2xl bg-base-200/50 border border-base-300 space-y-3">
+                <label class="block text-xs font-semibold text-base-content/80">نص المراسلة أو العقد:</label>
+                <textarea name="text_content"
+                          class="textarea textarea-bordered w-full h-24 rounded-xl text-xs font-sans leading-relaxed bg-base-100"
+                          placeholder="مثال: تواصل معنا اليوم المهندس طارق من شركة الخليج للبرمجيات، رقم هاتفه +966501234567 لطلب شراء 10 أجهزة خوادم سحابية بقيمة 85,000 ريال..."></textarea>
+                <div class="space-y-1">
+                    <label class="block text-[11px] font-semibold text-base-content/70">أو إرفاق تسجيل صوتي اختياري (MP3 / WAV / M4A / OGG):</label>
+                    <input type="file"
+                           name="audio_file"
+                           accept="audio/*"
+                           class="file-input file-input-bordered file-input-xs w-full rounded-xl bg-base-100" />
+                </div>
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
+                    <span class="text-[11px] text-base-content/50">الحد الأقصى لرفع الملفات: <bdi dir="ltr" class="font-mono">5MB</bdi></span>
+                    <button type="submit"
+                            hx-disabled-elt="this"
+                            class="btn btn-sm btn-accent rounded-xl font-bold gap-1.5">
+                        {{ icon('sparkles', 'w-3.5 h-3.5') }}
+                        <span>بدء التحليل الذكي</span>
+                    </button>
+                </div>
+            </form>
+
+            <div id="ai-result-container" class="space-y-2"></div>
+        </div>
+
+        <!-- مرصد المساعد الذكي Copilot -->
+        <div class="card bg-base-100 border border-base-200 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xs min-w-0">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-base-200 pb-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                        {{ icon('message-square', 'w-5 h-5') }}
+                    </div>
+                    <h2 class="text-base font-bold text-base-content">مساعد المبيعات والدعم الذكي (<bdi dir="ltr">Copilot Flyout</bdi>)</h2>
+                </div>
+                <span class="badge badge-sm badge-success badge-outline shrink-0 font-mono" dir="ltr">Live SQL + RAG</span>
+            </div>
+
+            <p class="text-xs text-base-content/70 leading-relaxed">
+                مساعد سياقي عائم يرافقك في كافة شاشات النظام، يجيب على الأسئلة الإحصائية المعقدة لحظياً بـ SQL، ويسترجع تفاصيل التذاكر والصفقات مع حماية XSS صارمة.
+            </p>
+
+            <!-- محاكي استفسارات المساعد الذكي -->
+            <div class="space-y-2 pt-1">
+                <p class="text-xs font-semibold text-base-content/80">نماذج استفسارات سريعة:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button"
+                            data-prompt="كم إجمالي الصفقات المتوقعة هذا الشهر؟"
+                            class="btn btn-sm btn-ghost justify-start border border-base-300 rounded-xl text-start font-normal whitespace-normal leading-snug min-h-[2.75rem] h-auto py-2 px-3 text-xs text-base-content/80 hover:text-primary gap-2"
+                            onclick="window.askCopilotPrompt(this.dataset.prompt)">
+                        {{ icon('bar-chart', 'w-4 h-4 text-primary shrink-0') }}
+                        <span>كم إجمالي الصفقات المتوقعة هذا الشهر؟</span>
+                    </button>
+                    <button type="button"
+                            data-prompt="ما هي التذاكر التي تقترب من خرق SLA؟"
+                            class="btn btn-sm btn-ghost justify-start border border-base-300 rounded-xl text-start font-normal whitespace-normal leading-snug min-h-[2.75rem] h-auto py-2 px-3 text-xs text-base-content/80 hover:text-primary gap-2"
+                            onclick="window.askCopilotPrompt(this.dataset.prompt)">
+                        {{ icon('warning', 'w-4 h-4 text-error shrink-0') }}
+                        <span>ما هي التذاكر التي تقترب من خرق SLA؟</span>
+                    </button>
+                    <button type="button"
+                            data-prompt="صفقات التفاوض بالدولار الراكدة"
+                            class="btn btn-sm btn-ghost justify-start border border-base-300 rounded-xl text-start font-normal whitespace-normal leading-snug min-h-[2.75rem] h-auto py-2 px-3 text-xs text-base-content/80 hover:text-primary gap-2"
+                            onclick="window.askCopilotPrompt(this.dataset.prompt)">
+                        {{ icon('briefcase', 'w-4 h-4 text-secondary shrink-0') }}
+                        <span>صفقات التفاوض بالدولار الراكدة</span>
+                    </button>
+                    <button type="button"
+                            data-prompt="حل معتمد لمشكلة بوابات الدفع الإلكتروني"
+                            class="btn btn-sm btn-ghost justify-start border border-base-300 rounded-xl text-start font-normal whitespace-normal leading-snug min-h-[2.75rem] h-auto py-2 px-3 text-xs text-base-content/80 hover:text-primary gap-2"
+                            onclick="window.askCopilotPrompt(this.dataset.prompt)">
+                        {{ icon('search', 'w-4 h-4 text-accent shrink-0') }}
+                        <span>حل معتمد لمشكلة بوابات الدفع الإلكتروني</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-base-200/40 border border-base-300 text-xs text-base-content/70 flex flex-wrap items-center justify-between gap-2">
+                <span>المساعد الذكي متاح في الزاوية العلوية لجميع الصفحات.</span>
+                <button type="button"
+                        class="btn btn-sm btn-primary rounded-xl font-bold"
+                        onclick="window.openCopilot()">
+                    تجربة المحادثة الآن
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الاستخراج الذكي والمراجعة البشرية -->
+    <dialog id="ai_extract_modal" class="modal modal-bottom sm:modal-middle">
+        <div id="ai-modal-body" class="modal-box w-11/12 max-w-3xl p-0 rounded-3xl bg-base-100 border border-base-content/10 shadow-2xl overflow-hidden"></div>
+        <form method="dialog" class="modal-backdrop"><button>{{ _('btn_close') }}</button></form>
+    </dialog>
+</div>
+{% endblock %}

@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('team_page_title') }} — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- 1. ترويسة الصفحة: العنوان والوصف وزر الإجراء الرئيسي -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="badge badge-primary badge-outline badge-sm font-bold">{{ _('team_badge_subtitle') }}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content tracking-tight">
+                {{ _('team_page_title') }}
+            </h1>
+            <p class="text-xs sm:text-sm text-base-content/60 mt-1">
+                {{ _('team_page_desc') }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button type="button" id="btn-open-new-member" data-test="add-member-btn"
+                class="btn btn-primary rounded-xl gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all font-bold text-xs sm:text-sm w-full sm:w-auto"
+                hx-get="/team/new" hx-target="#team-modal-body" hx-swap="innerHTML" onclick="team_modal.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+                <span>{{ _('add_new_member') }}</span>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- 2. كروت مؤشرات الأداء لفريق العمل (Team KPIs) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <!-- إجمالي الفريق -->
+        <div
+            class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-bold">{{ _('team_kpi_total') }}</span>
+                <span id="team-kpi-total" class="text-2xl sm:text-3xl font-black text-base-content font-mono">{{
+                    kpis.total_count }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- الموظفون النشطون -->
+        <div
+            class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-bold">{{ _('team_kpi_active') }}</span>
+                <span id="team-kpi-active" class="text-2xl sm:text-3xl font-black text-success font-mono">{{
+                    kpis.active_count }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- وكلاء العمليات -->
+        <div
+            class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-bold">{{ _('team_kpi_agents') }}</span>
+                <span id="team-kpi-agents" class="text-2xl sm:text-3xl font-black text-info font-mono">{{
+                    kpis.agents_count }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-info/10 text-info flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- مدراء النظام -->
+        <div
+            class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-bold">{{ _('team_kpi_admins') }}</span>
+                <span id="team-kpi-admins" class="text-2xl sm:text-3xl font-black text-primary font-mono">{{
+                    kpis.admins_count }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. شريط أدوات البحث والفلترة وتبديل العرض (Search, Filter Tabs & View Toggle) -->
+    <div
+        class="bg-base-100 p-4 rounded-3xl border border-base-content/10 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- البحث المباشر في الموظفين -->
+        <div class="relative flex-1 w-full md:max-w-md">
+            <span class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none text-base-content/40">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </span>
+            <input type="search" name="search" id="team-search-input" value="{{ search }}"
+                placeholder="{{ _('search_member_placeholder') }}"
+                class="input input-sm input-bordered w-full ps-9 pe-4 rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary transition-all"
+                hx-get="/team" hx-target="#team-table-container" hx-swap="outerHTML"
+                hx-include="#team-role-filter, #team-status-filter, #team-view-mode-input"
+                hx-trigger="input changed delay:300ms, search" />
+        </div>
+
+        <!-- تبويبات التصفية حسب الدور الوظيفي -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-between md:justify-end flex-1">
+            <div class="bg-base-200/60 p-1 rounded-xl flex flex-wrap items-center gap-1 text-xs max-w-full">
+                <button type="button"
+                    class="tab tab-xs sm:tab-sm h-auto min-h-8 py-1 px-2.5 whitespace-nowrap rounded-lg team-role-tab {% if not selected_role or selected_role == 'all' %}tab-active font-bold bg-primary text-primary-content{% endif %}"
+                    data-role="all" hx-get="/team?role=all" hx-target="#team-table-container" hx-swap="outerHTML"
+                    hx-include="#team-search-input, #team-status-filter, #team-view-mode-input"
+                    onclick="setTeamRoleFilter('all')">
+                    {{ _('filter_all') }}
+                </button>
+                <button type="button"
+                    class="tab tab-xs sm:tab-sm h-auto min-h-8 py-1 px-2.5 whitespace-nowrap rounded-lg team-role-tab {% if selected_role == 'admin' %}tab-active font-bold bg-primary text-primary-content{% endif %}"
+                    data-role="admin" hx-get="/team?role=admin" hx-target="#team-table-container" hx-swap="outerHTML"
+                    hx-include="#team-search-input, #team-status-filter, #team-view-mode-input"
+                    onclick="setTeamRoleFilter('admin')">
+                    {{ _('filter_admins') }}
+                </button>
+                <button type="button"
+                    class="tab tab-xs sm:tab-sm h-auto min-h-8 py-1 px-2.5 whitespace-nowrap rounded-lg team-role-tab {% if selected_role == 'agent' %}tab-active font-bold bg-primary text-primary-content{% endif %}"
+                    data-role="agent" hx-get="/team?role=agent" hx-target="#team-table-container" hx-swap="outerHTML"
+                    hx-include="#team-search-input, #team-status-filter, #team-view-mode-input"
+                    onclick="setTeamRoleFilter('agent')">
+                    {{ _('filter_agents') }}
+                </button>
+                <button type="button"
+                    class="tab tab-xs sm:tab-sm h-auto min-h-8 py-1 px-2.5 whitespace-nowrap rounded-lg team-role-tab inline-flex items-center gap-1.5 {% if selected_role == 'audit' %}tab-active font-bold bg-error text-white{% endif %}"
+                    data-role="audit" hx-get="/team/audit-logs" hx-target="#team-table-container" hx-swap="outerHTML"
+                    onclick="setTeamRoleFilter('audit')">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span>{{ _('audit_logs_tab') or 'سجل التدقيق الجنائي' }}</span>
+                </button>
+            </div>
+
+            <!-- أزرار التبديل بين طريقة العرض: جدول أو بطاقات -->
+            <div class="join border border-base-content/10 rounded-xl overflow-hidden bg-base-200/50 p-0.5 shrink-0">
+                <button type="button" id="team-view-table-btn"
+                    class="join-item btn btn-xs sm:btn-sm gap-1.5 {% if view_mode != 'cards' %}btn-active btn-neutral{% else %}btn-ghost text-base-content/60{% endif %}"
+                    title="{{ _('view_table') }}" hx-get="/team?view_mode=table" hx-target="#team-table-container"
+                    hx-swap="outerHTML" hx-include="#team-search-input, #team-role-filter, #team-status-filter"
+                    onclick="setTeamViewMode('table')">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                    </svg>
+                    <span class="text-xs">{{ _('view_table') }}</span>
+                </button>
+                <button type="button" id="team-view-cards-btn"
+                    class="join-item btn btn-xs sm:btn-sm gap-1.5 {% if view_mode == 'cards' %}btn-active btn-neutral{% else %}btn-ghost text-base-content/60{% endif %}"
+                    title="{{ _('view_cards') }}" hx-get="/team?view_mode=cards" hx-target="#team-table-container"
+                    hx-swap="outerHTML" hx-include="#team-search-input, #team-role-filter, #team-status-filter"
+                    onclick="setTeamViewMode('cards')">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                    <span class="text-xs">{{ _('view_cards') }}</span>
+                </button>
+            </div>
+
+            <!-- حقول خفية لتمرير الحالة عبر HTMX -->
+            <input type="hidden" id="team-role-filter" name="role" value="{{ selected_role or 'all' }}">
+            <input type="hidden" id="team-status-filter" name="status" value="{{ selected_status or 'all' }}">
+            <input type="hidden" id="team-view-mode-input" name="view_mode" value="{{ view_mode or 'table' }}">
+        </div>
+    </div>
+
+    <!-- 4. حاوية العرض الرئيسية للموظفين (جدول أو بطاقات) -->
+    <div id="team-table-wrapper" hx-get="/team" hx-trigger="memberSaved from:body" hx-target="#team-table-container"
+        hx-include="#team-search-input, #team-role-filter, #team-status-filter, #team-view-mode-input"
+        hx-swap="outerHTML">
+        {% if selected_role == 'audit' %}
+        {% include "team/partials/audit_logs_table.html" %}
+        {% else %}
+        {% include "team/partials/team_table.html" %}
+        {% endif %}
+    </div>
+</div>
+
+<!-- النافذة المنبثقة لإدارة الموظف (إضافة / تعديل / تفاصيل) -->
+<dialog id="team_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box max-w-2xl w-full p-4 sm:p-6 bg-base-100 rounded-3xl shadow-2xl border border-base-300">
+        <div id="team-modal-body">
+            <!-- يُحمّل عبر HTMX -->
+            <div class="py-12 text-center"><span class="loading loading-spinner text-primary"></span></div>
+        </div>
+    </div>
+</dialog>
+
+<!-- نافذة تأكيد تجميد أو تنشيط حساب الموظف -->
+{% set _is_en = (locale == 'en') if (locale is defined and locale) else (get_locale() == 'en' if get_locale is defined
+else false) %}
+<dialog id="toggle_status_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md bg-base-100">
+        <div class="flex items-center gap-4 mb-4">
+            <div id="toggle-status-icon"
+                class="w-12 h-12 rounded-2xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <div>
+                <h3 id="toggle-status-title" class="font-bold text-lg text-base-content">{{ _('title_toggle_status') }}
+                </h3>
+                <p id="toggle-status-desc" class="text-xs text-base-content/60 mt-0.5"></p>
+            </div>
+        </div>
+        <p class="text-sm text-base-content/80 mb-4">
+            <span id="toggle-status-prompt"></span> <span id="toggle-status-name"
+                class="font-bold text-primary"></span>؟
+        </p>
+        <div id="toggle-status-handover-summary"
+            class="hidden rounded-2xl border border-warning/40 bg-warning/15 px-3.5 py-2.5 text-xs font-bold text-warning mb-3">
+        </div>
+        <div id="toggle-status-reassign-wrapper" class="hidden space-y-1.5 mb-4">
+            <label for="toggle-status-reassign-select" class="block text-xs font-bold text-base-content/80">
+                {{ 'Reassign workload automatically to a colleague (required if member has active deals/tickets)' if
+                _is_en else 'نقل العهدة تلقائياً إلى موظف بديل (اختياري أو إلزامي عند وجود صفقات/تذاكر مفتوحة)' }}
+            </label>
+            <select id="toggle-status-reassign-select" name="reassign_to_user_id"
+                class="select select-bordered select-sm w-full rounded-xl bg-base-200/40">
+                <option value="">{{ '-- No reassignment --' if _is_en else '-- بدون نقل عهدة --' }}</option>
+                {% for item in members %}
+                {% set m_role = item.user.role.value if item.user.role.value is defined else item.user.role %}
+                {% if item.user.is_active and m_role != 'viewer' %}
+                <option value="{{ item.user.id }}" data-member-option="{{ item.user.id }}">
+                    {{ item.user.full_name or item.user.username }}
+                </option>
+                {% endif %}
+                {% endfor %}
+            </select>
+        </div>
+        <div id="toggle-status-error" class="hidden alert alert-error text-xs rounded-xl py-2.5 px-3 mb-4"></div>
+        <div class="modal-action flex justify-end gap-2">
+            <button type="button" class="btn btn-ghost rounded-xl" onclick="toggle_status_modal.close()">{{
+                _('btn_cancel') }}</button>
+            <button type="button" id="confirm-toggle-status-btn"
+                class="btn btn-warning rounded-xl text-warning-content shadow-sm" onclick="confirmToggleMemberStatus()">
+                {{ _('btn_confirm') or 'تأكيد' }}
+            </button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>{{ _('close') }}</button></form>
+</dialog>
+{% endblock %}

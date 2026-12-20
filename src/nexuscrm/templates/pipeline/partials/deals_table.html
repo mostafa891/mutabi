@@ -1,0 +1,314 @@
+{% from "macros/avatar.html" import render_avatar %}
+<div id="deals-table-container" class="space-y-4 flex-1 min-h-0 overflow-y-auto pe-1">
+    <!-- حقول خفية لتتبع الحالة في طلبات HTMX -->
+    <input type="hidden" name="view_deleted" id="deals-view-deleted-input" value="{{ 'true' if view_deleted else 'false' }}">
+    <input type="hidden" name="view_type" id="deals-view-type-input" value="{{ view_type or 'table' }}">
+
+    {% if request.headers.get("HX-Request") %}
+    <!-- Out-of-band swap لتحديث العداد المالي العلوي وشارات التبويبات -->
+    <div id="pipeline-header-badges" hx-swap-oob="true" class="flex items-center gap-2">
+        <span class="badge badge-primary badge-sm font-mono font-bold" id="pipeline-total-deals">
+            {{ total_active }} {{ _('deals_word') }}
+        </span>
+        <span class="badge badge-success/20 text-success border border-success/30 badge-sm font-mono font-bold" id="pipeline-total-value">
+            {{ "{:,.0f}".format(total_value) }} {{ _('currency_sar') }}
+        </span>
+    </div>
+    <span id="pipeline-active-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ total_active }}</span>
+    <span id="pipeline-trash-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ trash_count }}</span>
+    {% endif %}
+
+    <!-- شريط الأدوات وتصدير الصفقات -->
+    <div class="flex items-center justify-between gap-3 px-1">
+        <span class="text-xs text-base-content/60 font-medium">
+            {{ _('pipeline_table_subtitle') }}
+        </span>
+        <a href="/pipeline/export/csv{% if view_deleted %}?view_deleted=true{% endif %}"
+           class="btn btn-sm btn-outline btn-neutral rounded-xl gap-1.5 text-xs font-bold hover:border-primary hover:text-primary transition-all"
+           download
+           title="{{ _('btn_export_csv') }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>{{ _('btn_export_csv') }}</span>
+        </a>
+    </div>
+
+    <!-- جدول الصفقات المنظم -->
+    <div class="bg-base-100 rounded-xl border border-base-300 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="table table-sm min-w-[950px] w-full text-start">
+                <thead>
+                    <tr class="bg-base-200/60 text-base-content/70 border-b border-base-300 text-xs font-bold uppercase tracking-wider">
+                        <th class="py-3 px-3 w-8">
+                            <input type="checkbox"
+                                   id="select-all-deals"
+                                   class="checkbox checkbox-sm checkbox-primary rounded"
+                                   onchange="toggleSelectAllDeals(this.checked)"
+                                   title="{{ _('select_all') }}" />
+                        </th>
+                        <th class="py-3.5 px-4 font-bold min-w-[220px] max-w-[280px]">{{ _('col_deal') }}</th>
+                        <th class="py-3.5 px-4 font-bold whitespace-nowrap">{{ _('col_linked_contact') }}</th>
+                        <th class="py-3.5 px-4 font-bold whitespace-nowrap">{{ _('col_stage') }}</th>
+                        <th class="py-3.5 px-4 font-bold whitespace-nowrap">حالة الركود والاحتمالية</th>
+                        <th class="py-3.5 px-4 font-bold whitespace-nowrap">{{ _('col_financial_value') }}</th>
+                        <th class="py-3.5 px-4 font-bold text-center w-24">{{ _('label_actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody id="deals-table-body">
+                    {% if deals and deals | length > 0 %}
+                        {% for deal in deals %}
+                        {% set meta = stage_meta[deal.stage] if deal.stage in stage_meta else {"title": deal.stage.value, "badge": "badge-ghost", "color": "neutral"} %}
+                        <tr id="deal-row-{{ deal.id }}" class="hover:bg-base-200/40 transition-colors border-b border-base-content/5 text-xs sm:text-sm">
+                            <td class="py-3 px-3">
+                                <input type="checkbox"
+                                       class="checkbox checkbox-sm checkbox-primary rounded deal-row-checkbox"
+                                       value="{{ deal.id }}"
+                                       onchange="updateDealsBulkActionState()" />
+                            </td>
+                            <!-- 1. عنوان الصفقة والرمز المرجعي -->
+                            <td class="py-3.5 px-4 min-w-[220px] max-w-[280px]">
+                                <div class="flex flex-col min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <a href="/pipeline/deals/{{ deal.id }}"
+                                           class="font-bold text-base-content hover:text-primary transition-colors truncate max-w-[200px]"
+                                           title="{{ deal.title }}">
+                                            {{ deal.title }}
+                                        </a>
+                                        {% if deal.reference_id %}
+                                            <span class="badge badge-ghost badge-xs font-mono text-[10px] text-base-content/50 shrink-0">{{ deal.reference_id }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if deal.notes %}
+                                        <span class="text-[11px] text-base-content/60 truncate max-w-[240px] mt-0.5" title="{{ deal.notes }}">
+                                            {{ deal.notes }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <!-- 2. العميل المرتبط -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                {% if deal.contact %}
+                                    <div class="flex items-center gap-2">
+                                        {{ render_avatar(deal.contact, size='xs') }}
+                                        <div class="flex flex-col min-w-0">
+                                            <a href="/contacts/{{ deal.contact.id }}"
+                                               class="font-medium text-base-content hover:text-primary transition-colors truncate max-w-[140px]"
+                                               title="{{ deal.contact.name }}">
+                                                {{ deal.contact.name }}
+                                            </a>
+                                            {% if deal.contact.phone %}
+                                                <span class="text-[10px] text-base-content/40 font-mono" dir="ltr">{{ deal.contact.phone }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <span class="text-base-content/40 italic text-xs">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- 3. المرحلة -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                {% if not deal.is_deleted %}
+                                <select class="select select-bordered select-xs rounded-lg font-bold text-xs bg-base-100 focus:select-primary"
+                                        hx-patch="/pipeline/deals/{{ deal.id }}/stage"
+                                        hx-target="#deal-row-{{ deal.id }}"
+                                        hx-swap="outerHTML"
+                                        name="stage">
+                                    {% for st in stages %}
+                                    <option value="{{ st.value }}" {% if deal.stage == st %}selected{% endif %}>
+                                        {{ stage_meta[st].title }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                {% else %}
+                                <span class="badge {{ meta.badge }} badge-xs sm:badge-sm font-bold">
+                                    {{ meta.title }}
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- 4. المؤشر الخوارزمي: الركود ونسبة الاحتمالية -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <div class="flex items-center gap-1.5">
+                                    {% if deal.is_rotting %}
+                                        <span class="badge badge-warning badge-xs gap-1 font-bold text-warning-content" title="صفقة راكدة تجاوزت الحد الزمني للمرحلة أو موعد المتابعة">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-warning-content animate-pulse"></span>
+                                            راكدة
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-ghost badge-xs text-base-content/60 font-medium">نشطة</span>
+                                    {% endif %}
+                                    <span class="text-xs font-mono font-bold text-base-content/70" title="نسبة الفوز الموزونة">
+                                        {{ deal.effective_probability }}%
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- 5. القيمة المالية -->
+                            <td class="py-3.5 px-4 font-mono font-bold text-success whitespace-nowrap">
+                                {{ "{:,.2f}".format(deal.value) }} {{ deal.currency }}
+                            </td>
+
+                            <!-- الإجراءات -->
+                            <td class="py-3.5 px-4 text-center">
+                                {% if not deal.is_deleted %}
+                                <div class="flex items-center justify-center gap-1">
+                                    <a href="/pipeline/deals/{{ deal.id }}"
+                                       class="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-primary hover:bg-base-200"
+                                       title="{{ _('view_details') }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-ghost btn-xs btn-circle text-error/60 hover:text-error hover:bg-error/10 transition-colors"
+                                            title="{{ _('move_to_trash') }}"
+                                            onclick="openDeleteDealModal('{{ deal.id }}', '{{ deal.title|escape }}')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                {% else %}
+                                <div class="flex items-center justify-center gap-1">
+                                    <!-- استرجاع -->
+                                    <button type="button"
+                                            class="btn btn-ghost btn-xs text-success hover:bg-success/10 gap-1 font-medium"
+                                            title="{{ _('restore_from_trash') }}"
+                                            hx-post="/pipeline/deals/{{ deal.id }}/restore"
+                                            hx-target="#deal-row-{{ deal.id }}"
+                                            hx-disabled-elt="this"
+                                            hx-swap="outerHTML swap:300ms">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                        <span>{{ _('btn_restore') }}</span>
+                                    </button>
+                                    <!-- حذف نهائي (حصري لـ ROOT فقط وفق سياسة RBAC الصارمة) -->
+                                    {% if current_user and current_user.role.value == 'root' %}
+                                    <button type="button"
+                                            class="btn btn-ghost btn-xs text-error hover:bg-error/10 gap-1 font-medium"
+                                            title="{{ _('permanent_delete') }}"
+                                            onclick="openPermanentDeleteDealModal('{{ deal.id }}', '{{ deal.title|escape }}')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                        <span>{{ _('btn_purge_short') }}</span>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="py-12 text-center">
+                                <div class="flex flex-col items-center justify-center space-y-3">
+                                    <div class="w-12 h-12 rounded-2xl bg-base-200 text-base-content/40 flex items-center justify-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </div>
+                                    <div class="space-y-1">
+                                        {% if view_deleted %}
+                                        <p class="font-bold text-sm text-base-content">{{ _('trash_empty_title') }}</p>
+                                        <p class="text-xs text-base-content/50">{{ _('trash_empty_desc') }}</p>
+                                        {% else %}
+                                        <p class="font-bold text-sm text-base-content">{{ _('deals_empty_title') }}</p>
+                                        <p class="text-xs text-base-content/50">{{ _('deals_empty_desc') }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- شريط التذييل والصفحات -->
+        {% set safe_total_pages = total_pages if total_pages is defined else 1 %}
+        {% set safe_start_item = start_item if start_item is defined else (1 if total_count > 0 else 0) %}
+        {% set safe_end_item = end_item if end_item is defined else (deals|length if deals is defined else 0) %}
+        {% set safe_page = page if page is defined else 1 %}
+        {% set safe_has_prev = has_prev if has_prev is defined else false %}
+        {% set safe_has_next = has_next if has_next is defined else false %}
+        {% set safe_page_numbers = page_numbers if page_numbers is defined else [1] %}
+        {% set safe_limit = limit if limit is defined else 25 %}
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-base-content/10 bg-base-200/30 text-xs">
+            <div class="flex flex-wrap items-center gap-3 text-base-content/70">
+                <span>
+                    {{ _('showing_x_to_y_of_z')|replace('{start}', safe_start_item|string)|replace('{end}', safe_end_item|string)|replace('{total}', total_count|string) }} {{ _('deals_word') }}
+                </span>
+
+                <div class="flex items-center gap-1.5 me-2">
+                    <span class="text-[11px] text-base-content/50">{{ _('per_page') }}</span>
+                    <select name="limit"
+                            id="deals-limit-select"
+                            class="select select-bordered select-xs rounded-lg bg-base-100 text-xs"
+                            hx-get="/pipeline?page=1"
+                            hx-target="#kanban-board-container"
+                            hx-include="#deals-search-input, #pipeline-stage-filter, #deals-view-deleted-input, #deals-view-type-input"
+                            hx-trigger="change">
+                        <option value="10" {% if safe_limit == 10 %}selected{% endif %}>10</option>
+                        <option value="25" {% if safe_limit == 25 %}selected{% endif %}>25</option>
+                        <option value="50" {% if safe_limit == 50 %}selected{% endif %}>50</option>
+                    </select>
+                </div>
+            </div>
+
+            {% if safe_total_pages > 1 %}
+            <div class="join shadow-2xs border border-base-content/10 bg-base-100 rounded-xl" dir="ltr">
+                <!-- السابق -->
+                <button type="button"
+                        id="deals-prev-page-btn"
+                        class="join-item btn btn-xs btn-ghost gap-1 {% if not safe_has_prev %}btn-disabled opacity-40{% endif %}"
+                        {% if safe_has_prev %}
+                        hx-get="/pipeline?page={{ safe_page - 1 }}&limit={{ safe_limit }}&view_type=table&view_deleted={{ 'true' if view_deleted else 'false' }}"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-search-input, #pipeline-stage-filter, #deals-view-deleted-input, #deals-view-type-input"
+                        {% endif %}>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span class="hidden sm:inline">{{ _('btn_previous') }}</span>
+                </button>
+
+                <!-- أرقام الصفحات -->
+                {% for p in safe_page_numbers %}
+                    <button type="button"
+                            class="join-item btn btn-xs {% if p == safe_page %}btn-primary font-bold{% else %}btn-ghost text-base-content/70 hover:bg-base-200{% endif %}"
+                            {% if p != safe_page %}
+                            hx-get="/pipeline?page={{ p }}&limit={{ safe_limit }}&view_type=table&view_deleted={{ 'true' if view_deleted else 'false' }}"
+                            hx-target="#kanban-board-container"
+                            hx-include="#deals-search-input, #pipeline-stage-filter, #deals-view-deleted-input, #deals-view-type-input"
+                            {% endif %}>
+                        {{ p }}
+                    </button>
+                {% endfor %}
+
+                <!-- التالي -->
+                <button type="button"
+                        id="deals-next-page-btn"
+                        class="join-item btn btn-xs btn-ghost gap-1 {% if not safe_has_next %}btn-disabled opacity-40{% endif %}"
+                        {% if safe_has_next %}
+                        hx-get="/pipeline?page={{ safe_page + 1 }}&limit={{ safe_limit }}&view_type=table&view_deleted={{ 'true' if view_deleted else 'false' }}"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-search-input, #pipeline-stage-filter, #deals-view-deleted-input, #deals-view-type-input"
+                        {% endif %}>
+                    <span class="hidden sm:inline">{{ _('btn_next') }}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+            {% else %}
+            <span class="text-[11px] text-base-content/40 font-mono">{{ _('page_x_of_y')|replace('{page}', '1')|replace('{total}', '1') }}</span>
+            {% endif %}
+        </div>
+    </div>
+</div>

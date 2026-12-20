@@ -1,0 +1,87 @@
+{% from "macros/avatar.html" import render_avatar %}
+<div id="ticket-assignee-card" class="p-5 rounded-2xl bg-base-200/40 border border-base-200 space-y-4">
+    <div class="flex items-center justify-between pb-2 border-b border-base-content/5">
+        <span class="text-xs font-bold text-base-content/70 flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span>الموظف المكلف (Assigned Agent)</span>
+        </span>
+        {% if ticket.assigned_to %}
+            <span class="badge badge-success/15 text-success border-none badge-xs font-bold">تم الإسناد</span>
+        {% else %}
+            <span class="badge badge-warning/20 text-warning border-none badge-xs font-bold">قيد الانتظار</span>
+        {% endif %}
+    </div>
+
+    <!-- بطاقة تفاصيل الموظف الحالي -->
+    {% if ticket.assigned_to %}
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-base-100 border border-base-content/5 shadow-2xs">
+            {{ render_avatar(ticket.assigned_to, size='md') }}
+            <div class="min-w-0 flex-1">
+                <span class="font-bold text-sm text-base-content block truncate">{{ ticket.assigned_to.full_name or ticket.assigned_to.email }}</span>
+                <span class="badge badge-ghost badge-xs font-medium mt-0.5">{{ ticket.assigned_to.role.value if ticket.assigned_to.role else 'موظف دعم' }}</span>
+            </div>
+        </div>
+    {% else %}
+        <div class="p-3 text-center text-xs text-base-content/50 italic bg-base-100/60 rounded-xl border border-dashed border-base-content/10">
+            غير معينة لأي موظف (متاحة في طابور الانتظار العام)
+        </div>
+    {% endif %}
+
+    <!-- نموذج تغيير الموظف المسؤول عبر HTMX -->
+    <form hx-patch="/tickets/{{ ticket.id }}/assign"
+          hx-target="#ticket-assignee-card"
+          hx-swap="outerHTML"
+          hx-disabled-elt="find select, find button"
+          class="space-y-2.5 pt-1">
+        <label for="ticket-assign-select-{{ ticket.id }}" class="text-[11px] font-bold text-base-content/70 block">
+            تعيين أو إعادة إسناد التذكرة:
+        </label>
+        <div class="space-y-2">
+            <div class="flex items-center gap-2">
+                <select name="assigned_to_user_id"
+                        id="ticket-assign-select-{{ ticket.id }}"
+                        class="select select-bordered select-xs w-full rounded-xl bg-base-100 text-xs focus:select-primary">
+                    <option value="0" {% if not ticket.assigned_to_user_id %}selected{% endif %}>
+                        — بدون إسناد (طابور الانتظار العام) —
+                    </option>
+                    {% if users %}
+                        {% for u in users %}
+                            <option value="{{ u.id }}" {% if ticket.assigned_to_user_id == u.id %}selected{% endif %}>
+                                {{ u.full_name or u.email }} ({{ u.role.value }})
+                            </option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <input type="text"
+                       name="transfer_reason"
+                       id="ticket-transfer-reason-{{ ticket.id }}"
+                       placeholder="سبب التحويل (إلزامي للزميل)..."
+                       class="input input-bordered input-xs flex-1 rounded-xl text-xs bg-base-100" />
+                <button type="submit" class="btn btn-primary btn-xs rounded-xl font-bold shrink-0">
+                    تطبيق
+                </button>
+            </div>
+        </div>
+
+        <!-- زر التعيين السريع لنفسي (Assign to Me) -->
+        {% if current_user and current_user.id != ticket.assigned_to_user_id %}
+            <button type="button"
+                    id="btn-assign-ticket-to-me-{{ ticket.id }}"
+                    hx-patch="/tickets/{{ ticket.id }}/assign"
+                    hx-vals='{"assigned_to_user_id": {{ current_user.id }}}'
+                    hx-target="#ticket-assignee-card"
+                    hx-disabled-elt="this"
+                    hx-swap="outerHTML"
+                    class="btn btn-outline btn-secondary btn-xs w-full rounded-xl gap-1.5 font-bold hover:btn-secondary transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span>إسناد التذكرة لي (Assign to Me)</span>
+            </button>
+        {% endif %}
+    </form>
+</div>

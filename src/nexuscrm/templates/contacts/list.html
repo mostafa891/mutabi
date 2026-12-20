@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('contacts_page_title') }} - {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 min-w-0 max-w-full">
+    <!-- 1. رأس الصفحة: العنوان والإجراءات العامة -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div class="min-w-0">
+            <h1 class="text-2xl sm:text-3xl font-bold text-base-content">
+                {{ _('contacts_page_title') }}
+            </h1>
+            <p class="text-sm text-base-content/60 mt-1">
+                {{ _('contacts_page_desc') }}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- زر تصدير البيانات إلى CSV لبرنامج Excel -->
+            <button type="button"
+                    id="export-csv-btn"
+                    onclick="triggerContactsExport(event)"
+                    class="btn btn-outline btn-neutral rounded-xl gap-2 text-sm shadow-xs hover:border-primary hover:text-primary transition-all font-bold"
+                    title="{{ _('btn_export_csv') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>{{ _('btn_export_csv') }}</span>
+            </button>
+
+            <!-- زر استيراد البيانات من ملف CSV -->
+            <button type="button"
+                    id="import-csv-btn"
+                    class="btn btn-outline btn-neutral rounded-xl gap-2 text-sm shadow-sm hover:border-primary hover:text-primary transition-all"
+                    hx-get="/contacts/import/modal"
+                    hx-target="#import-modal-body"
+                    onclick="import_modal.showModal()"
+                    title="{{ _('btn_import_csv') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>{{ _('btn_import_csv') }}</span>
+            </button>
+
+            <!-- زر الاستخراج الذكي بالذكاء الاصطناعي متعدد الوسائط -->
+            <button type="button"
+                    id="ai-extract-btn"
+                    class="btn btn-outline btn-secondary rounded-xl gap-2 text-sm shadow-xs hover:border-secondary transition-all font-semibold"
+                    hx-get="/ai/extract/modal"
+                    hx-target="#ai-modal-body"
+                    onclick="ai_extract_modal.showModal()"
+                    title="استخراج عميل وصفقة ذكياً بالذكاء الاصطناعي">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>استخراج بالـ AI</span>
+            </button>
+
+            <!-- زر إضافة عميل يفتح النافذة المنبثقة عبر HTMX -->
+            <button type="button"
+                    data-test="new-contact-btn"
+                    class="btn btn-primary rounded-xl gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all"
+                    hx-get="/contacts/new"
+                    hx-target="#contact-modal-body"
+                    onclick="contact_modal.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+                {{ _('add_new_contact') }}
+            </button>
+        </div>
+    </div>
+
+    <!-- شريط متابعة مهمة استيراد CSV النشطة في الخلفية (Active Import Banner) -->
+    {% include "contacts/partials/active_import_banner.html" %}
+
+    <!-- 2. بطاقات مؤشرات المبيعات السريعة (Stats Ribbon Container) -->
+    <div id="stats-ribbon-container"
+         hx-get="/contacts/stats-ribbon"
+         hx-trigger="contactSaved from:body, contactDeleted from:body, contactRestored from:body, contactPurged from:body"
+         hx-include="#view-deleted-input"
+         hx-swap="innerHTML">
+        {% include "contacts/partials/stats_ribbon.html" %}
+    </div>
+
+    <!-- 3. شريط التبويبات والأدوات والفلترة المتقدمة (Tabs & Toolbar) -->
+    <div class="bg-base-100 p-4 rounded-2xl border border-base-content/10 shadow-sm mb-6 flex flex-col gap-4">
+        <!-- التبويبات للتبديل بين النشط وسلة المحذوفات وطريقة العرض -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 flex-wrap border-b border-base-content/10 pb-3">
+            <div class="tabs tabs-boxed bg-base-200/60 p-1 rounded-xl inline-flex flex-wrap sm:flex-nowrap w-full sm:w-auto gap-1">
+                <button type="button"
+                        id="tab-active-contacts"
+                        class="tab tab-sm sm:tab-md flex-1 sm:flex-initial h-auto min-h-8 py-1.5 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 rounded-lg whitespace-nowrap flex-nowrap text-xs sm:text-sm {% if not view_deleted %}tab-active font-bold text-primary-content bg-primary{% else %}text-base-content/70 hover:text-base-content{% endif %}"
+                        hx-get="/contacts?view_deleted=false"
+                        hx-push-url="true"
+                        hx-target="#contacts-table-container"
+                        hx-include="#view-type-input, #sort-by-select, #sort-order-input"
+                        hx-swap="outerHTML"
+                        onclick="setTabActive(false)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <span>{{ _('tab_active_contacts') }}</span>
+                    <span id="active-badge" class="badge badge-sm {% if not view_deleted %}badge-neutral{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ active_count }}</span>
+                </button>
+                <button type="button"
+                        id="tab-trash-contacts"
+                        class="tab tab-sm sm:tab-md flex-1 sm:flex-initial h-auto min-h-8 py-1.5 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 rounded-lg whitespace-nowrap flex-nowrap text-xs sm:text-sm {% if view_deleted %}tab-active font-bold text-white bg-error{% else %}text-base-content/70 hover:text-base-content{% endif %}"
+                        hx-get="/contacts?view_deleted=true"
+                        hx-push-url="true"
+                        hx-target="#contacts-table-container"
+                        hx-include="#view-type-input, #sort-by-select, #sort-order-input"
+                        hx-swap="outerHTML"
+                        onclick="setTabActive(true)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span>{{ _('tab_trash_contacts') }}</span>
+                    <span id="trash-badge" class="badge badge-sm {% if view_deleted %}badge-neutral text-white{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ deleted_count }}</span>
+                </button>
+            </div>
+
+            <!-- أزرار التبديل بين طريقة العرض: جدول أو شبكة بطاقات -->
+            <div class="flex items-center gap-2 self-end sm:self-auto">
+                <span class="text-xs text-base-content/60 hidden sm:inline">{{ _('label_view_type') }}</span>
+                <div class="join border border-base-content/10 rounded-xl overflow-hidden">
+                    <button type="button"
+                            id="view-table-btn"
+                            class="join-item btn btn-xs sm:btn-sm {% if view_type != 'grid' %}btn-active btn-neutral{% else %}btn-ghost text-base-content/60{% endif %}"
+                            title="{{ _('view_table') }}"
+                            onclick="switchViewType('table')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <button type="button"
+                            id="view-grid-btn"
+                            class="join-item btn btn-xs sm:btn-sm {% if view_type == 'grid' %}btn-active btn-neutral{% else %}btn-ghost text-base-content/60{% endif %}"
+                            title="{{ _('view_cards') }}"
+                            onclick="switchViewType('grid')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- حقول خفية لتمرير الحالة مع البحث والفلترة -->
+            <input type="hidden" id="view-deleted-input" name="view_deleted" value="{{ 'true' if view_deleted else 'false' }}" />
+            <input type="hidden" id="view-type-input" name="view_type" value="{{ view_type or 'table' }}" />
+            <input type="hidden" id="sort-order-input" name="sort_order" value="{{ sort_order or 'desc' }}" />
+        </div>
+
+        <!-- صف حقل البحث والفلترة والترتيب -->
+        <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <!-- حقل البحث الحي (بالاسم، الشركة، البريد، أو الهاتف) -->
+            <div class="relative flex-1 min-w-[200px] lg:max-w-md">
+                <input type="search"
+                       id="contact-search-input"
+                       name="query"
+                       value="{{ query or '' }}"
+                       placeholder="{{ _('search_contacts_placeholder') }}"
+                       class="input input-bordered w-full rounded-xl ps-10 text-sm focus:input-primary"
+                       hx-get="/contacts"
+                       hx-push-url="true"
+                       hx-trigger="input changed delay:300ms, search"
+                       hx-target="#contacts-table-container"
+                       hx-swap="outerHTML"
+                       hx-include="#stage-filter-select, #priority-filter-select, #health-filter-select, #sort-by-select, #sort-order-input, #view-deleted-input, #view-type-input" />
+                <span class="absolute inset-y-0 start-3 flex items-center pointer-events-none text-base-content/40">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </span>
+            </div>
+
+            <!-- خيارات الفلترة السريعة والفرز -->
+            <div class="flex flex-wrap items-center gap-2 justify-end">
+                <!-- فلتر المرحلة -->
+                <select id="stage-filter-select"
+                        name="stage"
+                        class="select select-bordered select-sm rounded-xl text-xs focus:select-primary"
+                        hx-get="/contacts"
+                        hx-push-url="true"
+                        hx-trigger="change"
+                        hx-target="#contacts-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#contact-search-input, #priority-filter-select, #health-filter-select, #sort-by-select, #sort-order-input, #view-deleted-input, #view-type-input">
+                    <option value="" {% if not stage %}selected{% endif %}>{{ _('filter_all_stages') }}</option>
+                    <option value="lead" {% if stage == 'lead' %}selected{% endif %}>{{ _('stage_lead') }}</option>
+                    <option value="qualified" {% if stage == 'qualified' %}selected{% endif %}>{{ _('stage_qualified') }}</option>
+                    <option value="proposal" {% if stage == 'proposal' %}selected{% endif %}>{{ _('stage_proposal') }}</option>
+                    <option value="negotiation" {% if stage == 'negotiation' %}selected{% endif %}>{{ _('stage_negotiation') }}</option>
+                    <option value="won" {% if stage == 'won' %}selected{% endif %}>{{ _('stage_won') }}</option>
+                    <option value="lost" {% if stage == 'lost' %}selected{% endif %}>{{ _('stage_lost') }}</option>
+                </select>
+
+                <!-- فلتر الأولوية -->
+                <select id="priority-filter-select"
+                        name="priority"
+                        class="select select-bordered select-sm rounded-xl text-xs focus:select-primary"
+                        hx-get="/contacts"
+                        hx-push-url="true"
+                        hx-trigger="change"
+                        hx-target="#contacts-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#contact-search-input, #stage-filter-select, #health-filter-select, #sort-by-select, #sort-order-input, #view-deleted-input, #view-type-input">
+                    <option value="" {% if not priority %}selected{% endif %}>{{ _('filter_all_priorities') }}</option>
+                    <option value="high" {% if priority == 'high' %}selected{% endif %}>{{ _('priority_high') }}</option>
+                    <option value="medium" {% if priority == 'medium' %}selected{% endif %}>{{ _('priority_medium') }}</option>
+                    <option value="low" {% if priority == 'low' %}selected{% endif %}>{{ _('priority_low') }}</option>
+                </select>
+
+                <!-- فلتر صحة العميل -->
+                <select id="health-filter-select"
+                        name="health_category"
+                        class="select select-bordered select-sm rounded-xl text-xs focus:select-primary"
+                        hx-get="/contacts"
+                        hx-push-url="true"
+                        hx-trigger="change"
+                        hx-target="#contacts-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#contact-search-input, #stage-filter-select, #priority-filter-select, #sort-by-select, #sort-order-input, #view-deleted-input, #view-type-input">
+                    <option value="" {% if not health_category %}selected{% endif %}>كل حالات الصحة</option>
+                    <option value="golden" {% if health_category == 'golden' %}selected{% endif %}>عميل ذهبي</option>
+                    <option value="at_risk" {% if health_category == 'at_risk' %}selected{% endif %}>في خطر</option>
+                    <option value="draining" {% if health_category == 'draining' %}selected{% endif %}>مستنزف</option>
+                </select>
+
+                <!-- فرز النتائج -->
+                <select id="sort-by-select"
+                        name="sort_by"
+                        class="select select-bordered select-sm rounded-xl text-xs focus:select-primary"
+                        hx-get="/contacts"
+                        hx-push-url="true"
+                        hx-trigger="change"
+                        hx-target="#contacts-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#contact-search-input, #stage-filter-select, #priority-filter-select, #health-filter-select, #sort-order-input, #view-deleted-input, #view-type-input">
+                    <option value="created_at" {% if sort_by == 'created_at' or not sort_by %}selected{% endif %}>{{ _('sort_newest') }}</option>
+                    <option value="health" {% if sort_by == 'health' %}selected{% endif %}>مؤشر الصحة (Health Score)</option>
+                    <option value="name" {% if sort_by == 'name' %}selected{% endif %}>{{ _('sort_name') }}</option>
+                    <option value="deals_value" {% if sort_by == 'deals_value' %}selected{% endif %}>{{ _('sort_deals_val') }}</option>
+                    <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>{{ _('sort_priority') }}</option>
+                </select>
+
+                <!-- زر إلغاء الفلاتر وإعادة الضبط -->
+                <button type="button"
+                        id="btn-reset-contacts-filters"
+                        class="btn btn-ghost btn-sm rounded-xl text-xs text-base-content/60 hover:text-error gap-1 transition-colors"
+                        title="{{ _('btn_reset_filters') or 'إلغاء الفلاتر' }}"
+                        hx-get="/contacts"
+                        hx-target="#contacts-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#view-deleted-input, #view-type-input"
+                        onclick="document.getElementById('contact-search-input').value = ''; document.getElementById('stage-filter-select').value = ''; document.getElementById('priority-filter-select').value = ''; document.getElementById('health-filter-select').value = ''; document.getElementById('sort-by-select').value = 'created_at';">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <span>{{ _('btn_reset_filters') or 'إلغاء الفلاتر' }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. محتوى العملاء (جدول أو شبكة بطاقات) -->
+    {% if view_type == 'grid' %}
+        {% include "contacts/partials/contact_grid.html" %}
+    {% else %}
+        {% include "contacts/partials/contact_table.html" %}
+    {% endif %}
+
+    <!-- 5. شريط الإجراءات الجماعية العائم (Bulk Actions Floating Bar) -->
+    <div id="bulk-action-bar"
+         class="hidden fixed bottom-20 md:bottom-6 max-w-[calc(100vw-1.5rem)] left-1/2 -translate-x-1/2 z-40 bg-base-100/95 backdrop-blur-xl text-base-content py-2.5 px-5 rounded-2xl shadow-2xl border border-base-300 ring-1 ring-base-content/5 flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+            <span class="text-xs sm:text-sm font-bold text-base-content">{{ _('selected_count', count='<span id="selected-count" class="text-primary font-mono tabular-nums font-extrabold text-base">0</span>') | safe }}</span>
+        </div>
+
+        <div class="h-4 w-px bg-base-300 hidden sm:block"></div>
+
+        <!-- تغيير مرحلة جماعي -->
+        <div class="flex items-center gap-1.5">
+            <select id="bulk-stage-select" class="select select-xs sm:select-sm select-bordered bg-base-200/60 text-base-content text-xs rounded-xl focus:border-primary">
+                <option value="">{{ _('deals_bulk_change_stage') }}</option>
+                <option value="lead">{{ _('stage_lead') }}</option>
+                <option value="qualified">{{ _('stage_qualified') }}</option>
+                <option value="proposal">{{ _('stage_proposal') }}</option>
+                <option value="negotiation">{{ _('stage_negotiation') }}</option>
+                <option value="won">{{ _('stage_won') }}</option>
+                <option value="lost">{{ _('stage_lost') }}</option>
+            </select>
+            <button type="button"
+                    class="btn btn-xs sm:btn-sm btn-primary rounded-xl text-xs font-bold shadow-xs"
+                    onclick="executeBulkStage()">
+                {{ _('btn_apply') }}
+            </button>
+        </div>
+
+        <div class="h-4 w-px bg-base-300 hidden sm:block"></div>
+
+        <!-- حذف جماعي ناعم -->
+        <button type="button"
+                class="btn btn-xs sm:btn-sm btn-error text-white rounded-xl gap-1.5 text-xs shadow-md shadow-error/20"
+                onclick="executeBulkDelete()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>{{ _('bulk_delete_selected') }}</span>
+        </button>
+
+        <!-- إلغاء التحديد -->
+        <button type="button"
+                class="btn btn-xs sm:btn-sm btn-ghost rounded-xl text-xs text-base-content/70 hover:text-base-content"
+                onclick="clearAllSelections()">
+            {{ _('clear_selection') }}
+        </button>
+    </div>
+
+    <!-- 6. درج المعاينة السريعة الجانبي (Slide-over Quick View Docked Drawer) -->
+    <dialog id="contact_drawer" class="modal modal-bottom sm:modal-end p-0 overflow-hidden">
+        <div class="modal-box p-0 w-full sm:w-[520px] max-w-none h-screen max-h-none rounded-none rounded-s-2xl bg-base-100 border-s border-base-content/10 shadow-2xl flex flex-col overflow-hidden m-0">
+            <div id="drawer-content" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <!-- تحميل بطاقة الدرج هنا عبر HTMX -->
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop bg-neutral/20 backdrop-blur-2xs">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 7. نافذة إضافة وتعديل العميل (DaisyUI Dialog Modal Container) -->
+    <dialog id="contact_modal" data-test="modal-container" class="modal modal-bottom sm:modal-middle">
+        <div id="contact-modal-body" class="contents">
+            <!-- يتم تحميل فورم الإضافة أو التعديل هنا ديناميكياً عبر HTMX -->
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- حاوية النوافذ المنبثقة الإضافية للدمج والتنبيهات المتقدمة -->
+    <div id="modal-container"></div>
+
+    <!-- 7.5 نافذة استيراد ملفات CSV الذكي عبر ARQ -->
+    <dialog id="import_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-0 max-w-4xl w-full max-h-[92vh] flex flex-col bg-base-100 overflow-hidden">
+            <div id="import-modal-body" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <!-- يتم تحميل شاشة الرفع أو المعاينة هنا عبر HTMX -->
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 8. نافذة تأكيد الحذف الحديثة (Soft Delete Modal) -->
+    <dialog id="delete_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-base-content">{{ _('confirm_trash_contact_title') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">{{ _('confirm_trash_contact_desc') }}</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-base-content/80 mb-6">
+                {{ _('confirm_trash_contact_prompt') }} <span id="delete-contact-name" class="font-bold text-error"></span>
+            </p>
+
+            <div class="modal-action flex justify-end gap-2">
+                <button type="button" class="btn btn-ghost rounded-xl" onclick="delete_modal.close()">{{ _('btn_cancel') }}</button>
+                <button type="button" id="confirm-delete-btn" class="btn btn-error text-white rounded-xl gap-2 shadow-lg shadow-error/20" onclick="confirmDeleteContact()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {{ _('btn_confirm_delete') }}
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 9. نافذة تأكيد الحذف النهائي من سلة المحذوفات (Permanent Delete Modal) -->
+    <dialog id="permanent_delete_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-error/20 shadow-2xl p-6 max-w-md bg-base-100">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/15 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-error">{{ _('confirm_permanent_delete_contact_title') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">{{ _('confirm_permanent_delete_contact_desc') }}</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-base-content/80 mb-6">
+                {{ _('confirm_permanent_delete_contact_prompt') }} <span id="permanent-delete-contact-name" class="font-bold text-error"></span>
+                <br>
+                <span class="text-xs text-error/80 mt-1 block">{{ _('permanent_delete_contact_warning') }}</span>
+            </p>
+
+            <div class="modal-action flex justify-end gap-2">
+                <button type="button" class="btn btn-ghost rounded-xl" onclick="permanent_delete_modal.close()">{{ _('btn_cancel') }}</button>
+                <button type="button" id="confirm-permanent-delete-btn" class="btn btn-error text-white rounded-xl gap-2 shadow-lg shadow-error/30" onclick="confirmPermanentDeleteContact()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {{ _('btn_confirm_permanent_delete') }}
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 10. نافذة إضافة صفقة سريعة للعميل من الجدول -->
+    <dialog id="deal_modal" class="modal modal-bottom sm:modal-middle">
+        <div id="deal-modal-body" class="contents"></div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 11. نافذة الاستخراج الذكي بالذكاء الاصطناعي (AI Extraction & Review Modal) -->
+    <dialog id="ai_extract_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box p-0 max-w-2xl bg-base-100 rounded-3xl border border-base-content/10 shadow-2xl overflow-hidden">
+            <div id="ai-modal-body" class="contents"></div>
+        </div>
+        <form method="dialog" class="modal-backdrop bg-neutral/40 backdrop-blur-xs">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/contacts.js?v={{ static_version }}"></script>
+{% endblock %}

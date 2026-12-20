@@ -1,0 +1,47 @@
+<!-- ملخص التذكرة في 3 نقاط محددة (3-Bullet Thread Summarizer) -->
+<div class="bg-base-200/50 rounded-2xl p-4 border border-base-300 space-y-3 transition-all animate-fadeIn" dir="rtl">
+    <div class="flex items-center justify-between pb-2 border-b border-base-content/10">
+        <div class="flex items-center gap-2">
+            <div class="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+            </div>
+            <span class="font-bold text-xs text-base-content">الملخص التنفيذي للمحادثة (3-Bullet Summary)</span>
+        </div>
+        {% if summary.source == 'gemini' %}
+        <span class="badge badge-xs badge-primary font-mono text-[10px]">Gemini AI</span>
+        {% else %}
+        <span class="badge badge-xs badge-ghost font-mono text-[10px]">Heuristic Heuristics</span>
+        {% endif %}
+    </div>
+
+    <div class="space-y-2 text-xs">
+        <!-- 1. جوهر المشكلة -->
+        <div class="flex items-start gap-2.5">
+            <span class="badge badge-xs bg-error/15 text-error font-bold font-mono px-1.5 py-0.5 shrink-0 mt-0.5">1</span>
+            <div>
+                <strong class="text-base-content font-bold">جوهر المشكلة:</strong>
+                <span class="text-base-content/80 leading-relaxed ps-1">{{ summary.core_problem }}</span>
+            </div>
+        </div>
+
+        <!-- 2. ما تم إنجازه -->
+        <div class="flex items-start gap-2.5">
+            <span class="badge badge-xs bg-info/15 text-info font-bold font-mono px-1.5 py-0.5 shrink-0 mt-0.5">2</span>
+            <div>
+                <strong class="text-base-content font-bold">ما تم تنفيذه حتى الآن:</strong>
+                <span class="text-base-content/80 leading-relaxed ps-1">{{ summary.actions_taken }}</span>
+            </div>
+        </div>
+
+        <!-- 3. الإجراء المطلوب فوراً -->
+        <div class="flex items-start gap-2.5">
+            <span class="badge badge-xs bg-success/15 text-success font-bold font-mono px-1.5 py-0.5 shrink-0 mt-0.5">3</span>
+            <div>
+                <strong class="text-base-content font-bold">الإجراء المطلوب الآن:</strong>
+                <span class="text-base-content/80 font-medium leading-relaxed ps-1">{{ summary.next_step }}</span>
+            </div>
+        </div>
+    </div>
+</div>
