@@ -1,0 +1,125 @@
+/**
+ * =============================================================================
+ * Mutabi — Archify Live Flow Runner Theme
+ * أنماط التدفق البصري اللحظي بأسلوب Archify للرسوم التوجيهية وتتبع مسار البيانات
+ * =============================================================================
+ */
+
+/* 1. مسار التدفق اللحظي المتحرك للروابط بين العقد (Animated Flow Connections) */
+.drawflow .connection .main-path.flow-connection-active {
+    stroke: #2563eb !important;
+    stroke-width: 3.5px !important;
+    stroke-linecap: round !important;
+    stroke-dasharray: 8 6 !important;
+    animation: archifyFlowMotion 1.2s linear infinite !important;
+    filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.4));
+}
+
+.drawflow .connection .main-path.flow-connection-success {
+    stroke: #10b981 !important;
+    stroke-width: 2.5px !important;
+}
+
+.drawflow .connection .main-path.flow-connection-failed {
+    stroke: #ef4444 !important;
+    stroke-width: 2.5px !important;
+    stroke-dasharray: 4 4 !important;
+}
+
+@keyframes archifyFlowMotion {
+    from {
+        stroke-dashoffset: 28;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+/* 2. العقدة قيد التنفيذ اللحظي (Executing Node - Pulsing Glow) */
+.drawflow .drawflow-node.flow-node-executing {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35), 0 0 25px rgba(37, 99, 235, 0.3) !important;
+    animation: archifyNodeBreathe 1.6s ease-in-out infinite alternate !important;
+    z-index: 10;
+}
+
+@keyframes archifyNodeBreathe {
+    from {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3), 0 0 15px rgba(37, 99, 235, 0.2);
+    }
+    to {
+        border-color: #60a5fa;
+        box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.2), 0 0 30px rgba(37, 99, 235, 0.5);
+    }
+}
+
+/* 3. العقدة المكتملة بنجاح (Success Node) */
+.drawflow .drawflow-node.flow-node-success {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2) !important;
+}
+
+.drawflow .drawflow-node.flow-node-success::after {
+    content: "✓";
+    position: absolute;
+    top: -8px;
+    inset-inline-end: -8px;
+    width: 20px;
+    height: 20px;
+    background: #10b981;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    z-index: 20;
+}
+
+/* 4. العقدة المتعثرة أو الفاشلة (Failed Node) */
+.drawflow .drawflow-node.flow-node-failed {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3) !important;
+}
+
+.drawflow .drawflow-node.flow-node-failed::after {
+    content: "!";
+    position: absolute;
+    top: -8px;
+    inset-inline-end: -8px;
+    width: 20px;
+    height: 20px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 900;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
+    z-index: 20;
+}
+
+/* 5. العقدة المعلقة بانتظار استئناف الـ SLA / Delay (Waiting / Paused Node) */
+.drawflow .drawflow-node.flow-node-waiting {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+}
+
+.drawflow .drawflow-node.flow-node-waiting::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    inset-inline-end: -6px;
+    width: 14px;
+    height: 14px;
+    background: #f59e0b;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+    z-index: 20;
+}

@@ -1,0 +1,175 @@
+<!-- حاوية جدول سجل التدقيق الجنائي والرقابة المؤسسية (Audit Logs Table) -->
+<div id="team-table-container" class="space-y-4">
+    <!-- 1. شريط أدوات وتصفية سجلات التدقيق -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-base-100 p-4 rounded-2xl border border-base-content/10 shadow-2xs">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-error/15 text-error flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-sm text-base-content">{{ _('audit_logs_title') or 'سجل العمليات والتدقيق الجنائي (Audit Trail)' }}</h3>
+                <p class="text-[11px] text-base-content/60">{{ _('audit_logs_desc') or 'سجل غير قابل للتعديل يوثق كافة التحركات الإدارية والأمنية.' }}</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-end sm:self-auto">
+            <!-- فلتر نوع الإجراء -->
+            <select name="action"
+                    id="audit-action-filter"
+                    class="select select-bordered select-xs sm:select-sm rounded-xl text-xs bg-base-200/50 focus:select-primary"
+                    hx-get="/team/audit-logs"
+                    hx-target="#team-table-container"
+                    hx-swap="outerHTML"
+                    hx-trigger="change">
+                <option value="all" {% if not action or action == 'all' %}selected{% endif %}>{{ _('filter_all_actions') or 'جميع العمليات' }}</option>
+                <option value="USER_CREATED" {% if action == 'USER_CREATED' %}selected{% endif %}>{{ _('audit_action_created') or 'إنشاء حساب جديد' }}</option>
+                <option value="USER_UPDATED" {% if action == 'USER_UPDATED' %}selected{% endif %}>{{ _('audit_action_updated') or 'تعديل بيانات وصلاحيات' }}</option>
+                <option value="USER_STATUS_TOGGLED" {% if action == 'USER_STATUS_TOGGLED' %}selected{% endif %}>{{ _('audit_action_toggled') or 'تغيير حالة التفعيل' }}</option>
+                <option value="USER_DELETED" {% if action == 'USER_DELETED' %}selected{% endif %}>{{ _('audit_action_deleted') or 'حذف موظف' }}</option>
+            </select>
+
+            <!-- زر تحديث السجل -->
+            <button type="button"
+                    class="btn btn-ghost btn-xs sm:btn-sm btn-square rounded-xl border border-base-content/10"
+                    hx-get="/team/audit-logs?action={{ action or 'all' }}"
+                    hx-target="#team-table-container"
+                    hx-swap="outerHTML"
+                    title="{{ _('btn_refresh') or 'تحديث' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. جدول السجلات الجنائية -->
+    <div class="overflow-x-auto bg-base-100 rounded-3xl border border-base-content/10 shadow-xs">
+        <table class="table table-zebra table-sm sm:table-md w-full">
+            <thead>
+                <tr class="border-b border-base-content/10 bg-base-200/50 text-xs font-bold text-base-content/70">
+                    <th class="py-3 px-4">{{ _('audit_th_timestamp') or 'الوقت والتاريخ' }}</th>
+                    <th class="py-3 px-4">{{ _('audit_th_actor') or 'المنفذ' }}</th>
+                    <th class="py-3 px-4">{{ _('audit_th_action') or 'نوع العملية' }}</th>
+                    <th class="py-3 px-4">{{ _('audit_th_summary') or 'الملخص' }}</th>
+                    <th class="py-3 px-4">{{ _('audit_th_ip') or 'عنوان IP' }}</th>
+                    <th class="py-3 px-4 text-center">{{ _('audit_th_details') or 'التغييرات' }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr class="hover:bg-base-200/40 transition-colors">
+                    <!-- الوقت والتاريخ -->
+                    <td class="font-mono text-xs whitespace-nowrap px-4 py-3 text-base-content/80">
+                        {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '-' }}
+                    </td>
+
+                    <!-- المنفذ -->
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-neutral/10 text-neutral flex items-center justify-center font-bold text-xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-bold text-xs text-base-content">{{ log.user_email or 'System' }}</span>
+                                {% if log.user_id %}
+                                <span class="font-mono text-[10px] text-base-content/40">ID: #{{ log.user_id }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- نوع الإجراء -->
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        {% if 'CREATED' in log.action %}
+                            <span class="badge badge-success badge-sm font-mono font-bold">{{ log.action }}</span>
+                        {% elif 'DELETED' in log.action %}
+                            <span class="badge badge-error badge-sm font-mono font-bold text-white">{{ log.action }}</span>
+                        {% elif 'STATUS' in log.action %}
+                            <span class="badge badge-warning badge-sm font-mono font-bold">{{ log.action }}</span>
+                        {% else %}
+                            <span class="badge badge-info badge-sm font-mono font-bold">{{ log.action }}</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- ملخص العملية -->
+                    <td class="px-4 py-3 text-xs max-w-xs text-base-content/90 font-medium truncate" title="{{ log.summary }}">
+                        {{ log.summary or '-' }}
+                    </td>
+
+                    <!-- عنوان IP -->
+                    <td class="px-4 py-3 font-mono text-xs text-base-content/70 whitespace-nowrap">
+                        {{ log.ip_address or 'Local / Internal' }}
+                    </td>
+
+                    <!-- التغييرات JSON -->
+                    <td class="px-4 py-3 text-center">
+                        {% if log.changes %}
+                        <div class="dropdown dropdown-end">
+                            <label tabindex="0" class="btn btn-ghost btn-xs gap-1 font-mono text-[11px] rounded-lg border border-base-content/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <span>{{ _('view_diff') or 'الفروقات' }}</span>
+                            </label>
+                            <div tabindex="0" class="dropdown-content z-50 p-4 shadow-2xl bg-base-100 border border-base-content/15 rounded-2xl w-80 text-start text-xs font-mono space-y-2">
+                                <span class="font-bold text-xs text-base-content block border-b border-base-content/10 pb-1.5">{{ _('changes_details') or 'تفاصيل التغييرات (JSON)' }}:</span>
+                                <pre class="bg-base-200 p-2.5 rounded-xl text-[11px] overflow-x-auto max-h-48 text-base-content/85">{{ log.changes | tojson(indent=2) }}</pre>
+                            </div>
+                        </div>
+                        {% else %}
+                        <span class="text-base-content/30 text-xs">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="py-12 text-center">
+                        <div class="flex flex-col items-center justify-center gap-2">
+                            <div class="w-12 h-12 rounded-2xl bg-base-200 flex items-center justify-center text-base-content/40">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+                            <span class="text-xs font-bold text-base-content/60">{{ _('no_audit_logs_found') or 'لا توجد سجلات تدقيق مطابقة للبحث' }}</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 3. شريط الترقيم والتنقل -->
+    {% if total_pages > 1 %}
+    <div class="flex items-center justify-between pt-2 px-1 text-xs">
+        <span class="text-base-content/50 font-mono">
+            {{ _('total_records') or 'إجمالي السجلات' }}: {{ total_count }}
+        </span>
+
+        <div class="join border border-base-content/10 rounded-xl bg-base-100 shadow-2xs">
+            <button type="button"
+                    class="join-item btn btn-xs btn-ghost {% if page <= 1 %}btn-disabled opacity-40{% endif %}"
+                    hx-get="/team/audit-logs?page={{ page - 1 }}&action={{ action or 'all' }}"
+                    hx-target="#team-table-container"
+                    hx-swap="outerHTML">
+                « {{ _('btn_previous') or 'السابق' }}
+            </button>
+            <span class="join-item btn btn-xs btn-ghost font-mono">
+                {{ page }} / {{ total_pages }}
+            </span>
+            <button type="button"
+                    class="join-item btn btn-xs btn-ghost {% if page >= total_pages %}btn-disabled opacity-40{% endif %}"
+                    hx-get="/team/audit-logs?page={{ page + 1 }}&action={{ action or 'all' }}"
+                    hx-target="#team-table-container"
+                    hx-swap="outerHTML">
+                {{ _('btn_next') or 'التالي' }} »
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>

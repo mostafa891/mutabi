@@ -1,0 +1,227 @@
+services:
+  # 1. قاعدة البيانات (PostgreSQL 16 + pgvector)
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: mutabi_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mutabi_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mutabi_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-mutabi}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "${DB_BIND_PORT:-127.0.0.1:5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mutabi_user} -d ${POSTGRES_DB:-mutabi}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "${DB_CPU_LIMIT:-1.0}"
+          memory: "${DB_MEMORY_LIMIT:-1024M}"
+        reservations:
+          cpus: "${DB_CPU_RESERVATION:-0.25}"
+          memory: "${DB_MEMORY_RESERVATION:-256M}"
+
+  # 2. طابور المهام وخادم التخزين المؤقت (Redis 7)
+  redis:
+    image: redis:7-alpine
+    container_name: mutabi_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_BIND_PORT:-127.0.0.1:6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "${REDIS_CPU_LIMIT:-0.5}"
+          memory: "${REDIS_MEMORY_LIMIT:-256M}"
+        reservations:
+          cpus: "${REDIS_CPU_RESERVATION:-0.1}"
+          memory: "${REDIS_MEMORY_RESERVATION:-64M}"
+
+  # 3. خادم التطبيق الرئيسي (FastAPI + UI)
+  api:
+    build: .
+    image: mutabi:latest
+    container_name: mutabi_api
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      # المنفذ 8000 مفتوح افتراضياً لمن لا يستخدم Caddy المدمج
+      - "${APP_BIND_ADDRESS:-0.0.0.0:8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-mutabi_user}:${POSTGRES_PASSWORD:-mutabi_secret}@db:5432/${POSTGRES_DB:-mutabi}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379/0}
+      FASTEMBED_CACHE_PATH: /app/model_cache
+      LITELLM_LOCAL_MODEL_COST_MAP: "true"
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DEBUG: ${DEBUG:-false}
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-notifications@mutabi.local}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Mutabi}
+    volumes:
+      - fastembed_cache:/app/model_cache
+      - uploads_data:/app/src/mutabi/static/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn mutabi.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips ${FORWARDED_ALLOW_IPS:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}"]
+    deploy:
+      resources:
+        limits:
+          cpus: "${API_CPU_LIMIT:-1.5}"
+          memory: "${API_MEMORY_LIMIT:-2048M}"
+        reservations:
+          cpus: "${API_CPU_RESERVATION:-0.5}"
+          memory: "${API_MEMORY_RESERVATION:-512M}"
+
+  # 4. عامل المهام الخلفية (ARQ Worker للـ Workflows والفيكتورز والـ SLA)
+  worker:
+    build: .
+    image: mutabi:latest
+    container_name: mutabi_worker
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-mutabi_user}:${POSTGRES_PASSWORD:-mutabi_secret}@db:5432/${POSTGRES_DB:-mutabi}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379/0}
+      FASTEMBED_CACHE_PATH: /app/model_cache
+      LITELLM_LOCAL_MODEL_COST_MAP: "true"
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DEBUG: ${DEBUG:-false}
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-notifications@mutabi.local}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Mutabi}
+    volumes:
+      - fastembed_cache:/app/model_cache
+      - uploads_data:/app/src/mutabi/static/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    command: arq mutabi.workers.worker.WorkerSettings
+    deploy:
+      resources:
+        limits:
+          cpus: "${WORKER_CPU_LIMIT:-1.0}"
+          memory: "${WORKER_MEMORY_LIMIT:-768M}"
+        reservations:
+          cpus: "${WORKER_CPU_RESERVATION:-0.25}"
+          memory: "${WORKER_MEMORY_RESERVATION:-256M}"
+
+  # 5. خادم البريد المحلي وصندوق الوارد التجريبي (Mailpit — لبيئة التطوير فقط)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mutabi_mailpit
+    restart: unless-stopped
+    profiles:
+      - dev
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_DATABASE: "" # ذاكرة مؤقتة فائقة السرعة
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "128M"
+        reservations:
+          cpus: "0.1"
+          memory: "32M"
+
+  # 6. البروكسي العكسي الاختياري (Caddy) - خامل افتراضياً ولا يعمل إلا باستدعاء بروفايل caddy
+  caddy:
+    image: caddy:2-alpine
+    container_name: mutabi_caddy
+    restart: unless-stopped
+    profiles:
+      - caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # لدعم HTTP/3 QUIC
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN:-localhost}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    deploy:
+      resources:
+        limits:
+          cpus: "${CADDY_CPU_LIMIT:-0.5}"
+          memory: "${CADDY_MEMORY_LIMIT:-128M}"
+        reservations:
+          cpus: "${CADDY_CPU_RESERVATION:-0.1}"
+          memory: "${CADDY_MEMORY_RESERVATION:-32M}"
+
+  # 7. خدمة التضمين اللغوي المستقلة المعزولة (FastEmbed Microservice - Port 8001)
+  embeddings_service:
+    build: .
+    image: mutabi:latest
+    container_name: mutabi_embeddings
+    restart: unless-stopped
+    profiles:
+      - ai-service
+    ports:
+      - "8001:8001"
+    environment:
+      FASTEMBED_CACHE_PATH: /app/model_cache
+      LITELLM_LOCAL_MODEL_COST_MAP: "true"
+    volumes:
+      - fastembed_cache:/app/model_cache
+    command: uvicorn mutabi.core.embedding_microservice:app --host 0.0.0.0 --port 8001
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: "768M"
+        reservations:
+          cpus: "0.2"
+          memory: "256M"
+
+volumes:
+  postgres_data:
+  redis_data:
+  fastembed_cache:
+  uploads_data:
+  caddy_data:
+  caddy_config:

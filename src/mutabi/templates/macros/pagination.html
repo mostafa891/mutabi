@@ -1,0 +1,77 @@
+{# ==============================================================================
+   Mutabi Centralized Pagination Macro (Jinja2)
+   - RTL First: Uses natural page flow (Next / Prev) with directional SVGs
+   - DaisyUI Enterprise: Pure .join and .join-item tokens, 0 border conflicts
+   - HTMX Integrated: hx-get, hx-target, hx-include, hx-swap
+   - 0 Emojis, 0 hardcoded dir="ltr" on outer wrapper
+============================================================================== #}
+
+{% macro render_pagination(
+    page,
+    total_pages,
+    has_prev,
+    has_next,
+    page_numbers,
+    base_url,
+    target_id,
+    include_selector=None,
+    limit=25,
+    extra_params=""
+) %}
+{% if total_pages is defined and total_pages > 1 %}
+<div class="join shadow-2xs border border-base-content/10 bg-base-100 rounded-xl">
+    {# زر الصفحة السابقة (السابق) #}
+    {% set prev_url = base_url ~ "?page=" ~ (page - 1) ~ "&limit=" ~ limit ~ extra_params %}
+    <button type="button"
+            class="join-item btn btn-xs btn-ghost gap-1.5 {% if not has_prev %}btn-disabled opacity-40 cursor-not-allowed{% endif %}"
+            {% if has_prev %}
+            hx-get="{{ prev_url }}"
+            hx-target="{{ target_id }}"
+            hx-swap="outerHTML"
+            {% if include_selector %}hx-include="{{ include_selector }}"{% endif %}
+            {% endif %}
+            aria-label="{{ _('btn_previous') }}">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 rtl:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span class="hidden sm:inline font-medium text-xs">{{ _('btn_previous') }}</span>
+    </button>
+
+    {# أرقام الصفحات #}
+    {% for p in page_numbers %}
+        {% if p == "..." %}
+            <span class="join-item btn btn-xs btn-ghost btn-disabled font-mono text-base-content/40">...</span>
+        {% else %}
+            {% set page_url = base_url ~ "?page=" ~ p ~ "&limit=" ~ limit ~ extra_params %}
+            <button type="button"
+                    class="join-item btn btn-xs font-mono {% if p == page %}btn-primary font-bold shadow-xs{% else %}btn-ghost text-base-content/70 hover:bg-base-200{% endif %}"
+                    {% if p != page %}
+                    hx-get="{{ page_url }}"
+                    hx-target="{{ target_id }}"
+                    hx-swap="outerHTML"
+                    {% if include_selector %}hx-include="{{ include_selector }}"{% endif %}
+                    {% endif %}>
+                {{ p }}
+            </button>
+        {% endif %}
+    {% endfor %}
+
+    {# زر الصفحة التالية (التالي) #}
+    {% set next_url = base_url ~ "?page=" ~ (page + 1) ~ "&limit=" ~ limit ~ extra_params %}
+    <button type="button"
+            class="join-item btn btn-xs btn-ghost gap-1.5 {% if not has_next %}btn-disabled opacity-40 cursor-not-allowed{% endif %}"
+            {% if has_next %}
+            hx-get="{{ next_url }}"
+            hx-target="{{ target_id }}"
+            hx-swap="outerHTML"
+            {% if include_selector %}hx-include="{{ include_selector }}"{% endif %}
+            {% endif %}
+            aria-label="{{ _('btn_next') }}">
+        <span class="hidden sm:inline font-medium text-xs">{{ _('btn_next') }}</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 rtl:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+    </button>
+</div>
+{% endif %}
+{% endmacro %}

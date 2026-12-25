@@ -1,0 +1,86 @@
+<!-- 2. بطاقات مؤشرات مسار المبيعات (Sales Pipeline Stats Ribbon - جميع المراحل الست) -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+    <!-- 1. عميل محتمل (Lead) -->
+    <div class="bg-base-100 p-3.5 rounded-2xl border border-base-content/10 shadow-sm flex items-center justify-between">
+        <div>
+            <span class="text-xs text-base-content/60 font-medium">{{ _('stage_lead') }}</span>
+            <h3 id="stat-lead-count" class="text-xl font-bold text-info mt-0.5">{{ stage_counts.get('lead', 0) }}</h3>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 2. مؤهل (Qualified) -->
+    <div class="bg-base-100 p-3.5 rounded-2xl border border-base-content/10 shadow-sm flex items-center justify-between">
+        <div>
+            <span class="text-xs text-base-content/60 font-medium">{{ _('stage_qualified') }}</span>
+            <h3 id="stat-qualified-count" class="text-xl font-bold text-primary mt-0.5">{{ stage_counts.get('qualified', 0) }}</h3>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 3. تقديم عرض (Proposal) -->
+    <div class="bg-base-100 p-3.5 rounded-2xl border border-base-content/10 shadow-sm flex items-center justify-between">
+        <div>
+            <span class="text-xs text-base-content/60 font-medium">{{ _('stage_proposal') }}</span>
+            <h3 id="stat-proposal-count" class="text-xl font-bold text-secondary mt-0.5">{{ stage_counts.get('proposal', 0) }}</h3>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 4. قيد التفاوض (Negotiation) -->
+    <div class="bg-base-100 p-3.5 rounded-2xl border border-base-content/10 shadow-sm flex items-center justify-between">
+        <div>
+            <span class="text-xs text-base-content/60 font-medium">{{ _('stage_negotiation') }}</span>
+            <h3 id="stat-negotiation-count" class="text-xl font-bold text-warning mt-0.5">{{ stage_counts.get('negotiation', 0) }}</h3>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 5. صفقة ناجحة (Won) -->
+    <div class="bg-base-100 p-3.5 rounded-2xl border border-base-content/10 shadow-sm flex items-center justify-between">
+        <div>
+            <span class="text-xs text-base-content/60 font-medium">{{ _('stage_won') }}</span>
+            <h3 id="stat-won-count" class="text-xl font-bold text-success mt-0.5">{{ stage_counts.get('won', 0) }}</h3>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 6. صفقة خاسرة (Lost) -->
+    <div class="bg-base-100 p-3.5 rounded-2xl border border-base-content/10 shadow-sm flex items-center justify-between">
+        <div>
+            <span class="text-xs text-base-content/60 font-medium">{{ _('stage_lost') }}</span>
+            <h3 id="stat-lost-count" class="text-xl font-bold text-error mt-0.5">{{ stage_counts.get('lost', 0) }}</h3>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-error/10 text-error flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+    </div>
+</div>
+
+{% if request.headers.get("HX-Request") %}
+<!-- تبديل شارات التبويبات تلقائياً مع الإحصائيات (Out-Of-Band Swaps) -->
+<span id="active-badge" hx-swap-oob="true" class="badge badge-sm {% if not view_deleted %}badge-neutral{% else %}badge-ghost{% endif %} font-mono">{{ active_count }}</span>
+<span id="trash-badge" hx-swap-oob="true" class="badge badge-sm {% if view_deleted %}badge-neutral text-white{% else %}badge-ghost{% endif %} font-mono">{{ deleted_count }}</span>
+{% endif %}

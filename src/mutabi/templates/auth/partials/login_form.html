@@ -1,0 +1,84 @@
+<form
+    id="login-form"
+    method="POST"
+    action="/auth/login"
+    class="space-y-4"
+    hx-post="/auth/login"
+    hx-target="#login-alert"
+    hx-swap="innerHTML"
+    hx-indicator="#login-spinner"
+    hx-disabled-elt="find button[type='submit']"
+>
+    <!-- Dynamic Alert Container for HTMX Swaps -->
+    <div id="login-alert">
+        {% if error is defined and error %}
+            {% set message = error %}
+            {% set type = 'error' %}
+            {% include "components/alert.html" %}
+        {% elif reset_success is defined and reset_success %}
+            {% set message = "تمت إعادة تعيين كلمة المرور بنجاح، يمكنك تسجيل الدخول الآن." if locale == 'ar' else "Password reset successfully. You can sign in now." %}
+            {% set type = 'success' %}
+            {% include "components/alert.html" %}
+        {% endif %}
+    </div>
+
+    <!-- Email Field -->
+    <div class="form-control w-full">
+        <label class="label pb-1.5 pt-0" for="email">
+            <span class="label-text text-xs font-bold text-base-content/80">{{ _('login_email_label') }}</span>
+        </label>
+        <div class="relative" dir="ltr">
+            <input
+                type="email"
+                name="email"
+                id="email"
+                value="{{ email or '' }}"
+                placeholder="name@company.com"
+                required
+                dir="ltr"
+                class="input input-bordered w-full bg-base-200/40 focus:bg-base-100 focus:input-primary rounded-xl text-xs sm:text-sm ps-4 pe-10 transition-all text-start"
+            />
+            <span class="absolute inset-y-0 end-0 flex items-center pe-3 pointer-events-none text-base-content/40">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </span>
+        </div>
+    </div>
+
+    <!-- Password Field -->
+    <div class="form-control w-full">
+        <label class="label pb-1.5 pt-0 flex items-center justify-between" for="password">
+            <span class="label-text text-xs font-bold text-base-content/80">{{ _('login_password_label') }}</span>
+            <a href="/auth/forgot-password" class="label-text-alt text-[11px] font-semibold text-primary hover:underline">{{ 'نسيت كلمة المرور؟' if locale == 'ar' else 'Forgot password?' }}</a>
+        </label>
+        <div class="relative" dir="ltr">
+            <input
+                type="password"
+                name="password"
+                id="password"
+                placeholder="••••••••"
+                required
+                dir="ltr"
+                class="input input-bordered w-full bg-base-200/40 focus:bg-base-100 focus:input-primary rounded-xl text-xs sm:text-sm ps-4 pe-10 transition-all text-start"
+            />
+            <span class="absolute inset-y-0 end-0 flex items-center pe-3 pointer-events-none text-base-content/40">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </span>
+        </div>
+    </div>
+
+    <!-- Submit Button -->
+    <div class="pt-2">
+        <button
+            type="submit"
+            hx-disabled-elt="this"
+            class="btn btn-primary w-full rounded-xl text-sm font-bold shadow-lg shadow-primary/20 gap-2 transition-all hover:scale-[1.01] active:scale-[0.99]"
+        >
+            <span id="login-spinner" class="loading loading-spinner loading-xs htmx-indicator hidden"></span>
+            <span>{{ _('login_btn') }}</span>
+        </button>
+    </div>
+</form>

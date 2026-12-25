@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}التقويم والمواعيد والمزامنة الخارجية — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 animate-fade-in">
+    <!-- Header with Breadcrumb and Actions -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-base-content/10">
+        <div>
+            <div class="text-xs text-base-content/60 flex items-center gap-1.5 mb-1">
+                <span>الرئيسية</span>
+                <span>/</span>
+                <span class="text-primary font-medium">التقويم والمواعيد</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>خلاصة التقويم والمزامنة الخارجية</span>
+            </h1>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+            <a href="{{ feed_url }}" download class="btn btn-sm btn-outline rounded-xl gap-2 text-xs">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>تحميل ملف iCal (.ics)</span>
+            </a>
+            <a href="{{ webcal_url }}" class="btn btn-sm btn-primary rounded-xl gap-2 text-xs font-bold shadow-sm shadow-primary/25">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+                <span>اشتراك مباشر في التقويم</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Feed Subscription Banner -->
+    <div class="card bg-base-100 border border-base-content/10 shadow-xs rounded-2xl p-5">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>
+                    <span>مزامنة المهام الحية مع هاتفك (Apple Calendar / Google / Outlook)</span>
+                </h3>
+                <p class="text-xs text-base-content/60 leading-relaxed max-w-2xl">
+                    يتم تحديث المواعيد تلقائياً كلما حددت موعد متابعة جديد أو تم إسناد تذكرة إليك. رابط الاشتراك مشفر برمز وصول خاص بحسابك.
+                </p>
+            </div>
+            <div class="w-full md:w-auto flex items-center gap-2" x-data="{ copied: false }">
+                <input type="text"
+                       readonly
+                       value="{{ feed_url }}"
+                       id="feed-url-input"
+                       class="input input-sm input-bordered rounded-xl font-mono text-xs w-full md:w-72 select-all" />
+                <button type="button"
+                        class="btn btn-sm btn-ghost border border-base-300 rounded-xl text-xs shrink-0"
+                        @click="navigator.clipboard.writeText('{{ feed_url }}'); copied = true; setTimeout(() => copied = false, 2500)">
+                    <span x-show="!copied">نسخ الرابط</span>
+                    <span x-show="copied" class="text-success font-bold flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                        </svg>
+                        تم النسخ
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two-Column Grid: Scheduled Deal Follow-ups & SLA Deadlines -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 1. متابعات الصفقات القادمة -->
+        <div class="card bg-base-100 border border-base-content/10 shadow-xs rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-base-content/10 flex items-center justify-between bg-base-200/40">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold">متابعات الصفقات المجدولة</h2>
+                        <span class="text-[11px] text-base-content/50">الصفقات ذات مواعيد التواصل القادمة</span>
+                    </div>
+                </div>
+                <span class="badge badge-sm badge-ghost font-mono">{{ deals | length }}</span>
+            </div>
+
+            <div class="divide-y divide-base-content/5 max-h-96 overflow-y-auto">
+                {% if deals %}
+                    {% for deal in deals %}
+                    <div class="p-4 hover:bg-base-200/30 transition-colors flex items-center justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <a href="/pipeline/deals/{{ deal.id }}" class="text-xs font-bold text-base-content hover:text-primary truncate">
+                                    {{ deal.title }}
+                                </a>
+                                {% if deal.reference_id %}
+                                <span class="badge badge-xs badge-outline font-mono">{{ deal.reference_id }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-[11px] text-base-content/60 flex items-center gap-3">
+                                {% if deal.contact %}
+                                <span>{{ deal.contact.name }}</span>
+                                <span>•</span>
+                                {% endif %}
+                                <span class="font-mono text-secondary font-semibold" dir="ltr">{{ "{:,.2f}".format(deal.value or 0) }} {{ deal.currency or 'SAR' }}</span>
+                            </div>
+                        </div>
+
+                        <div class="text-end shrink-0">
+                            {% if deal.next_action_at %}
+                            <div class="text-xs font-mono font-semibold" dir="ltr">
+                                {{ deal.next_action_at.strftime('%Y-%m-%d %H:%M') }}
+                            </div>
+                            <span class="badge badge-xs badge-ghost text-[10px] mt-0.5">
+                                {{ deal.stage.value if deal.stage.value is defined else deal.stage }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="py-12 text-center text-xs text-base-content/40 space-y-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-base-content/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <p>لا توجد مواعيد متابعة مجدولة حالياً.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 2. مواعيد حل تذاكر الدعم والـ SLA -->
+        <div class="card bg-base-100 border border-base-content/10 shadow-xs rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-base-content/10 flex items-center justify-between bg-base-200/40">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-error/10 text-error flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold">مهل اتفاقيات مستوى الخدمة (SLA)</h2>
+                        <span class="text-[11px] text-base-content/50">تذاكر الدعم الفني المفتوحة المجدولة للحل</span>
+                    </div>
+                </div>
+                <span class="badge badge-sm badge-ghost font-mono">{{ tickets | length }}</span>
+            </div>
+
+            <div class="divide-y divide-base-content/5 max-h-96 overflow-y-auto">
+                {% if tickets %}
+                    {% for ticket in tickets %}
+                    <div class="p-4 hover:bg-base-200/30 transition-colors flex items-center justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <a href="/tickets/{{ ticket.id }}" class="text-xs font-bold text-base-content hover:text-primary truncate">
+                                    #{{ ticket.id }} — {{ ticket.subject }}
+                                </a>
+                            </div>
+                            <div class="text-[11px] text-base-content/60 flex items-center gap-2">
+                                {% if ticket.contact %}
+                                <span>{{ ticket.contact.name }}</span>
+                                <span>•</span>
+                                {% endif %}
+                                <span class="badge badge-xs {% if ticket.priority.value == 'urgent' %}badge-error text-error-content{% elif ticket.priority.value == 'high' %}badge-warning text-warning-content{% else %}badge-ghost{% endif %}">
+                                    {{ ticket.priority.value }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="text-end shrink-0">
+                            {% if ticket.sla_deadline %}
+                            <div class="text-xs font-mono font-semibold text-error" dir="ltr">
+                                {{ ticket.sla_deadline.strftime('%Y-%m-%d %H:%M') }}
+                            </div>
+                            <span class="badge badge-xs badge-ghost text-[10px] mt-0.5">
+                                {{ ticket.status.value }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="py-12 text-center text-xs text-base-content/40 space-y-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-success/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <p>ممتاز! لا توجد مهل SLA مهددة بالاختراق حالياً.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

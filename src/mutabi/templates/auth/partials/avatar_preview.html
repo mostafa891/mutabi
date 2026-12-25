@@ -1,0 +1,8 @@
+{% from "macros/avatar.html" import render_avatar %}
+<div id="avatar-preview-container" class="flex flex-col sm:flex-row items-center gap-4">
+    {{ render_avatar(current_user, size='w-20 h-20 rounded-2xl') }}
+    <div class="space-y-1.5 text-center sm:text-start">
+        <div class="font-bold text-sm text-base-content">{{ current_user.full_name or current_user.email }}</div>
+        <p class="text-xs text-base-content/60">{{ _('avatar_upload_hint') or 'الحد الأقصى لحجم الصورة 2 ميجابايت (JPG, PNG, WEBP)' }}</p>
+    </div>
+</div>

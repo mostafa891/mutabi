@@ -1,0 +1,179 @@
+<div class="modal modal-open z-50">
+    <div class="modal-box max-w-2xl bg-base-100 rounded-3xl p-6 border border-base-content/10 shadow-2xl relative text-base-content">
+        <!-- زر الإغلاق -->
+        <button type="button"
+                onclick="document.getElementById('modal-container').innerHTML = ''"
+                class="btn btn-sm btn-circle btn-ghost absolute left-4 top-4 text-base-content/60 hover:text-base-content"
+                aria-label="إغلاق">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <!-- الترويسة -->
+        <div class="flex items-center gap-3 mb-5 border-b border-base-content/10 pb-4">
+            <div class="w-10 h-10 rounded-2xl bg-warning/15 text-warning flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-base text-base-content">دمج السجلات المكررة (Enterprise Contact Merge)</h3>
+                <p class="text-xs text-base-content/60">
+                    نقل ذري لكافة الصفقات والتذاكر والملاحظات إلى السجل الأساسي مع أرشفة السجل المكرر.
+                </p>
+            </div>
+        </div>
+
+        <!-- منطقة التنبيهات والأخطاء إن وجدت -->
+        <div id="merge-modal-alert"></div>
+
+        <form hx-post="/contacts/{{ primary.id }}/merge/{{ secondary.id }}"
+              hx-target="this"
+              hx-swap="none"
+              hx-disabled-elt="find button[type='submit']"
+              class="space-y-5">
+
+            <!-- جدول حسم تعارض الحقول -->
+            <div class="rounded-2xl border border-base-content/10 overflow-hidden bg-base-200/40">
+                <table class="table table-sm w-full text-xs">
+                    <thead>
+                        <tr class="bg-base-200 text-base-content/70">
+                            <th class="w-24">الحقل</th>
+                            <th class="w-1/2">
+                                <div class="flex items-center gap-1.5 font-bold text-primary">
+                                    <span>الأساسي (#{{ primary.id }})</span>
+                                </div>
+                            </th>
+                            <th class="w-1/2">
+                                <div class="flex items-center gap-1.5 font-bold text-warning">
+                                    <span>المكرر (#{{ secondary.id }})</span>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-content/5">
+                        <!-- الاسم -->
+                        <tr>
+                            <td class="font-bold text-base-content/70">الاسم</td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_name" value="{{ primary.name }}" checked class="radio radio-primary radio-xs" />
+                                    <span class="font-medium truncate">{{ primary.name }}</span>
+                                </label>
+                            </td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_name" value="{{ secondary.name }}" class="radio radio-primary radio-xs" />
+                                    <span class="font-medium truncate">{{ secondary.name }}</span>
+                                </label>
+                            </td>
+                        </tr>
+
+                        <!-- الهاتف -->
+                        <tr>
+                            <td class="font-bold text-base-content/70">الهاتف</td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_phone" value="{{ primary.phone or '' }}" checked class="radio radio-primary radio-xs" />
+                                    <span class="font-mono">{{ primary.phone or '—' }}</span>
+                                </label>
+                            </td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_phone" value="{{ secondary.phone or '' }}" class="radio radio-primary radio-xs" />
+                                    <span class="font-mono">{{ secondary.phone or '—' }}</span>
+                                </label>
+                            </td>
+                        </tr>
+
+                        <!-- البريد -->
+                        <tr>
+                            <td class="font-bold text-base-content/70">البريد</td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_email" value="{{ primary.email or '' }}" checked class="radio radio-primary radio-xs" />
+                                    <span class="font-mono truncate">{{ primary.email or '—' }}</span>
+                                </label>
+                            </td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_email" value="{{ secondary.email or '' }}" class="radio radio-primary radio-xs" />
+                                    <span class="font-mono truncate">{{ secondary.email or '—' }}</span>
+                                </label>
+                            </td>
+                        </tr>
+
+                        <!-- الشركة -->
+                        <tr>
+                            <td class="font-bold text-base-content/70">الشركة</td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_company" value="{{ primary.company or '' }}" checked class="radio radio-primary radio-xs" />
+                                    <span class="truncate">{{ primary.company or '—' }}</span>
+                                </label>
+                            </td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_company" value="{{ secondary.company or '' }}" class="radio radio-primary radio-xs" />
+                                    <span class="truncate">{{ secondary.company or '—' }}</span>
+                                </label>
+                            </td>
+                        </tr>
+
+                        <!-- المسمى الوظيفي -->
+                        <tr>
+                            <td class="font-bold text-base-content/70">المسمى</td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_job_title" value="{{ primary.job_title or '' }}" checked class="radio radio-primary radio-xs" />
+                                    <span class="truncate">{{ primary.job_title or '—' }}</span>
+                                </label>
+                            </td>
+                            <td>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-base-100">
+                                    <input type="radio" name="selected_job_title" value="{{ secondary.job_title or '' }}" class="radio radio-primary radio-xs" />
+                                    <span class="truncate">{{ secondary.job_title or '—' }}</span>
+                                </label>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- خيار دمج الملاحظات -->
+            <div class="p-3 bg-base-200/50 rounded-2xl border border-base-content/5 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold block">إلحاق الملاحظات التاريخية</span>
+                    <span class="text-[11px] text-base-content/60">إضافة ملاحظات العميل الثانوي في نهاية سجل العميل الأساسي</span>
+                </div>
+                <input type="checkbox" name="append_notes" value="1" checked class="checkbox checkbox-primary checkbox-sm rounded-lg" />
+            </div>
+
+            <!-- تنبيه الأمان والضمان -->
+            <div class="p-3 bg-info/10 text-info rounded-2xl text-[11px] flex items-center gap-2 border border-info/20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>سيتم نقل كافة الصفقات النشطة والمغلقة وتذاكر الدعم إلى العميل الأساسي دون حذف أي سجل مالي.</span>
+            </div>
+
+            <!-- أزرار الإجراءات -->
+            <div class="modal-action mt-6 flex items-center justify-end gap-2">
+                <button type="button"
+                        onclick="document.getElementById('modal-container').innerHTML = ''"
+                        class="btn btn-ghost btn-sm rounded-xl font-bold">
+                    إلغاء
+                </button>
+                <button type="submit"
+                        hx-disabled-elt="this"
+                        class="btn btn-primary btn-sm rounded-xl font-bold gap-2 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>تأكيد الدمج ونقل السجلات</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

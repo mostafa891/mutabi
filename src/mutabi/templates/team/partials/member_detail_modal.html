@@ -1,0 +1,106 @@
+{% from "macros/avatar.html" import render_avatar %}
+{% set role_info = role_metadata[member.role] if role_metadata and member.role in role_metadata else {"label": member.role.value, "badge_class": "badge-ghost"} %}
+
+<div class="space-y-6">
+    <!-- 1. ترويسة بطاقة الموظف التعريفية -->
+    <div class="flex items-start justify-between pb-4 border-b border-base-200">
+        <div class="flex items-center gap-4">
+            {{ render_avatar(member, size='xl') }}
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <h3 class="font-bold text-lg text-base-content">{{ member.full_name or member.email }}</h3>
+                    <span class="badge {{ role_info.badge_class }} badge-sm font-bold">{{ role_info.label }}</span>
+                    {% if member.is_active %}
+                        <span class="badge badge-success badge-sm font-bold">{{ _('status_active') }}</span>
+                    {% else %}
+                        <span class="badge badge-error badge-sm font-bold">{{ _('status_inactive') }}</span>
+                    {% endif %}
+                </div>
+                <p class="text-xs text-base-content/60 font-mono" dir="ltr">{{ member.email }}</p>
+                <p class="text-[11px] text-base-content/40 mt-1 font-sans">
+                    {{ _('col_joined') }}: <span class="font-mono font-semibold" dir="ltr">{{ member.created_at.strftime('%Y-%m-%d') }}</span>
+                </p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-circle btn-ghost" onclick="team_modal.close()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <!-- 2. كروت إحصائيات عبء العمل -->
+    <div class="grid grid-cols-3 gap-2 sm:gap-3">
+        <div class="p-3 sm:p-4 rounded-2xl bg-base-200/50 border border-base-300 text-center space-y-1">
+            <span class="text-[11px] sm:text-xs text-base-content/50 block font-semibold truncate">{{ _('deals_assigned') }}</span>
+            <span class="text-xl sm:text-2xl font-black text-secondary font-mono">{{ deals|length }}</span>
+        </div>
+        <div class="p-3 sm:p-4 rounded-2xl bg-base-200/50 border border-base-300 text-center space-y-1">
+            <span class="text-[11px] sm:text-xs text-base-content/50 block font-semibold truncate">{{ _('tickets_assigned') }}</span>
+            <span class="text-xl sm:text-2xl font-black text-warning font-mono">{{ tickets|length }}</span>
+        </div>
+        <div class="p-3 sm:p-4 rounded-2xl bg-base-200/50 border border-base-300 text-center space-y-1">
+            <span class="text-[11px] sm:text-xs text-base-content/50 block font-semibold truncate">{{ _('contacts_owned') }}</span>
+            <span class="text-xl sm:text-2xl font-black text-primary font-mono">{{ contacts|length }}</span>
+        </div>
+    </div>
+
+    <!-- 3. تفاصيل المهام والتذاكر الحديثة -->
+    <div class="space-y-4 max-h-[40vh] overflow-y-auto pe-1">
+        <!-- أحدث تذاكر الدعم المكلف بها -->
+        <div class="space-y-2">
+            <h4 class="text-xs font-bold text-base-content/70 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+                <span>{{ _('tickets_assigned') }} ({{ tickets|length }})</span>
+            </h4>
+            {% if tickets and tickets|length > 0 %}
+                <div class="space-y-1.5">
+                    {% for t in tickets[:5] %}
+                    <div class="p-2.5 rounded-xl bg-base-100 border border-base-200 flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-mono text-base-content/40 font-bold">#{{ t.id }}</span>
+                            <span class="font-bold text-base-content truncate">{{ t.subject }}</span>
+                        </div>
+                        <span class="badge badge-ghost badge-xs">{{ t.status.value }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-xs text-base-content/40 py-2">{{ _('member_no_tickets') }}</p>
+            {% endif %}
+        </div>
+
+        <!-- أحدث الصفقات المكلف بها -->
+        <div class="space-y-2 pt-2">
+            <h4 class="text-xs font-bold text-base-content/70 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>{{ _('deals_assigned') }} ({{ deals|length }})</span>
+            </h4>
+            {% if deals and deals|length > 0 %}
+                <div class="space-y-1.5">
+                    {% for d in deals[:5] %}
+                    <div class="p-2.5 rounded-xl bg-base-100 border border-base-200 flex items-center justify-between text-xs">
+                        <span class="font-bold text-base-content truncate">{{ d.title }}</span>
+                        <span class="font-mono font-bold text-secondary">{{ d.value|int }} {{ d.currency }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-xs text-base-content/40 py-2">{{ _('member_no_deals') }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="modal-action flex justify-end pt-3 border-t border-base-200">
+        <button type="button" class="btn btn-sm btn-ghost rounded-xl" onclick="team_modal.close()">{{ _('close') }}</button>
+        <button type="button"
+                class="btn btn-sm btn-primary rounded-xl px-5 font-bold"
+                hx-get="/team/{{ member.id }}/edit"
+                hx-target="#team-modal-body"
+                hx-swap="innerHTML">
+            {{ _('edit_permissions') }}
+        </button>
+    </div>
+</div>

@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('workflows_page_title') }} — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- 1. ترويسة الصفحة: العنوان والوصف وزر الإجراء الرئيسي -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="badge badge-primary badge-outline badge-sm font-semibold">{{ _('nav_workflows') }}</span>
+                <span class="text-xs text-base-content/50">{{ _('workflows_badge_subtitle') }}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-base-content">
+                {{ _('workflows_page_title') }}
+            </h1>
+            <p class="text-sm text-base-content/60 mt-1">
+                {{ _('workflows_page_desc') }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+            <button type="button"
+                    id="btn-open-new-workflow"
+                    data-test="new-workflow-btn"
+                    class="btn btn-primary rounded-xl gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all font-bold text-xs sm:text-sm"
+                    hx-get="/workflows/new"
+                    hx-target="#workflow-modal-body"
+                    onclick="workflow_modal.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>{{ _('workflow_create_btn') }}</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. كروت مؤشرات الأداء العلوية (KPIs) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- إجمالي المسارات -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-semibold">{{ _('workflow_kpi_total') }}</span>
+                <span id="workflow-kpi-total" class="text-2xl sm:text-3xl font-extrabold text-base-content font-mono">{{ total_count }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- المسارات المفعلة -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-semibold">{{ _('workflow_kpi_active') }}</span>
+                <span id="workflow-kpi-active" class="text-2xl sm:text-3xl font-extrabold text-success font-mono">{{ total_active }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- أحدث جلسات التشغيل -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between">
+            <div>
+                <span class="text-xs text-base-content/50 block mb-1 font-semibold">{{ _('workflow_kpi_recent_runs') }}</span>
+                <span class="text-2xl sm:text-3xl font-extrabold text-secondary font-mono">{{ recent_runs|length }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. شريط الفلاتر والتبويبات -->
+    <div class="bg-base-100 p-4 rounded-3xl border border-base-content/10 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 flex-wrap">
+        <!-- تبويبات النشطة وسلة المحذوفات -->
+        <div class="bg-base-200/60 p-1 rounded-2xl flex flex-wrap sm:flex-nowrap items-center gap-1 w-full sm:w-auto">
+            <button type="button"
+                    id="tab-active-workflows"
+                    class="tab tab-sm sm:tab-md flex-1 sm:flex-initial h-auto min-h-9 py-1.5 px-3 gap-2 rounded-xl whitespace-nowrap inline-flex items-center justify-center {% if not view_deleted %}tab-active font-bold text-primary-content bg-primary{% else %}text-base-content/70 hover:text-base-content{% endif %}"
+                    hx-get="/workflows?view_deleted=false"
+                    hx-target="#workflows-table-container"
+                    hx-swap="outerHTML"
+                    onclick="setWorkflowsTabActive(false)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>{{ _('workflow_tab_active') }}</span>
+                <span id="workflows-active-badge" class="badge badge-sm {% if not view_deleted %}badge-neutral{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ total_active }}</span>
+            </button>
+            <button type="button"
+                    id="tab-trash-workflows"
+                    class="tab tab-sm sm:tab-md flex-1 sm:flex-initial h-auto min-h-9 py-1.5 px-3 gap-2 rounded-xl whitespace-nowrap inline-flex items-center justify-center {% if view_deleted %}tab-active font-bold text-white bg-error{% else %}text-base-content/70 hover:text-base-content{% endif %}"
+                    hx-get="/workflows?view_deleted=true"
+                    hx-target="#workflows-table-container"
+                    hx-swap="outerHTML"
+                    onclick="setWorkflowsTabActive(true)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>{{ _('workflow_tab_trash') }}</span>
+                <span id="workflows-trash-badge" class="badge badge-sm {% if view_deleted %}badge-neutral text-white{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ total_deleted }}</span>
+            </button>
+        </div>
+
+        <!-- البحث وتصفية المشغلات -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:justify-end min-w-0">
+            <div class="relative flex-1 min-w-[200px] sm:max-w-xs">
+                <span class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none text-base-content/40">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </span>
+                <input type="text"
+                       id="workflow-search-input"
+                       name="search"
+                       value="{{ search }}"
+                       placeholder="{{ _('workflow_search_placeholder') }}"
+                       class="input input-sm input-bordered w-full ps-9 pe-4 rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary transition-all"
+                       hx-get="/workflows"
+                       hx-trigger="keyup changed delay:300ms, search"
+                       hx-target="#workflows-table-container"
+                       hx-include="#workflows-view-deleted-input, #workflows-trigger-select"
+                       hx-swap="outerHTML" />
+            </div>
+
+            <select id="workflows-trigger-select"
+                    class="select select-sm select-bordered rounded-xl text-xs w-full sm:w-auto"
+                    hx-get="/workflows"
+                    hx-target="#workflows-table-container"
+                    hx-include="#workflows-view-deleted-input, #workflow-search-input"
+                    hx-swap="outerHTML"
+                    name="trigger">
+                <option value="">{{ _('workflow_all_triggers') }}</option>
+                {% for trig in trigger_types %}
+                    {% set meta = trigger_metadata.get(trig, {}) %}
+                    <option value="{{ trig.value }}" {% if current_trigger == trig.value %}selected{% endif %}>
+                        {{ meta.label or trig.value }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- 4. حاوية جدول المسارات مع التحديث التلقائي عبر أحداث HTMX -->
+    <div id="workflows-table-wrapper"
+         hx-get="/workflows"
+         hx-trigger="workflowSaved from:body, workflowDeleted from:body, workflowRestored from:body"
+         hx-include="#workflows-view-deleted-input, #workflow-search-input, #workflows-trigger-select"
+         hx-target="#workflows-table-container"
+         hx-swap="outerHTML">
+        {% include "workflows/partials/workflow_table.html" %}
+    </div>
+</div>
+
+<!-- النافذة المنبثقة: إنشاء مسار عمل جديد -->
+<dialog id="workflow_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box max-w-2xl p-6 bg-base-100 rounded-3xl shadow-2xl border border-base-content/10">
+        <button type="button" class="btn btn-sm btn-circle btn-ghost absolute end-4 top-4" onclick="workflow_modal.close()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+        <h3 class="font-extrabold text-base text-base-content mb-4 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>{{ _('workflow_create_modal_title') }}</span>
+        </h3>
+        <div id="workflow-modal-body">
+            <!-- يُحمّل عبر HTMX -->
+            <div class="py-12 text-center"><span class="loading loading-spinner text-primary"></span></div>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>{{ _('close') }}</button></form>
+</dialog>
+
+<!-- النافذة المنبثقة: تفاصيل جلسة التشغيل وسجل الخطوات -->
+<dialog id="workflow_run_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box max-w-2xl p-6 bg-base-100 rounded-3xl shadow-2xl border border-base-content/10">
+        <button type="button" class="btn btn-sm btn-circle btn-ghost absolute end-4 top-4" onclick="workflow_run_modal.close()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+        <h3 class="font-extrabold text-base text-base-content mb-4 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{{ _('workflow_run_modal_title') }}</span>
+        </h3>
+        <div id="workflow-run-modal-body">
+            <!-- يُحمّل عبر HTMX -->
+            <div class="py-12 text-center"><span class="loading loading-spinner text-primary"></span></div>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>{{ _('btn_close') }}</button></form>
+</dialog>
+
+<!-- النافذة المنبثقة: تأكيد حذف مسار العمل ناعماً -->
+<dialog id="delete_workflow_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md bg-base-100">
+        <div class="flex items-center gap-4 mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-base-content">{{ _('delete') }}</h3>
+                <p class="text-xs text-base-content/60 mt-0.5">{{ _('workflow_delete_confirm') }}</p>
+            </div>
+        </div>
+        <p class="text-sm text-base-content/80 mb-6">
+            {{ _('workflow_delete_confirm') }} <span id="delete-workflow-name" class="font-bold text-error"></span>
+        </p>
+        <div class="modal-action flex justify-end gap-2">
+            <button type="button" class="btn btn-ghost rounded-xl" onclick="delete_workflow_modal.close()">{{ _('btn_cancel') }}</button>
+            <button type="button" id="confirm-delete-workflow-btn" class="btn btn-error text-white rounded-xl gap-2 shadow-sm" onclick="confirmDeleteWorkflow()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                {{ _('delete') }}
+            </button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>{{ _('close') }}</button></form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/workflows.js?v={{ static_version }}"></script>
+{% endblock %}

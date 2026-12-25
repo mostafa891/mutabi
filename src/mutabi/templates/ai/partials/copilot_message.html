@@ -1,0 +1,135 @@
+{% from "macros/icons.html" import icon %}
+<!-- رسالة المستخدم -->
+<div class="chat chat-end animate-fade-in">
+  <div class="chat-header text-[11px] text-base-content/60 mb-1 font-semibold">
+    أنت
+  </div>
+  <div class="chat-bubble chat-bubble-primary text-xs leading-relaxed shadow-xs text-primary-content">
+    {{ user_message }}
+  </div>
+</div>
+
+<!-- رد المساعد الذكي -->
+<div class="chat chat-start animate-fade-in">
+  <div class="chat-image avatar">
+    <div class="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center shadow-xs">
+      {{ icon('sparkles', 'w-4 h-4') }}
+    </div>
+  </div>
+  <div class="chat-header text-[11px] text-base-content/60 mb-1 flex items-center gap-1.5 font-semibold">
+    <span>Mutabi Copilot</span>
+    <span class="badge badge-xs bg-accent/10 text-accent border-0 font-mono">AI Response</span>
+  </div>
+  <div
+    class="chat-bubble bg-base-200 text-base-content border border-base-300 text-xs leading-relaxed shadow-2xs space-y-3">
+    <div class="copilot-markdown max-w-none text-base-content leading-relaxed">
+      {{ ((payload.answer_markdown if payload else bot_reply) or '') | copilot_md | safe }}
+    </div>
+
+    {% set tickets_list = (payload.tickets if payload else similar_tickets) %}
+    {% if tickets_list %}
+    <div class="pt-2 border-t border-base-300 space-y-2">
+      <p class="text-[11px] font-bold text-base-content/70 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        تذاكر مرجعية مرتبطة في قاعدة البيانات:
+      </p>
+      {% for t in tickets_list %}
+      <div class="p-2.5 rounded-xl bg-base-100 border border-base-300 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-xs truncate">
+            <bdi dir="ltr" class="font-mono text-primary">#{{ t.id }}</bdi> — {{ t.title if t.title is defined else
+            t.subject }}
+          </span>
+          {% set sim_val = t.similarity_pct if t.similarity_pct is defined else t.similarity_percent %}
+          {% if sim_val is not none %}
+          <span class="badge badge-xs badge-ghost font-mono shrink-0" dir="ltr">
+            {{ sim_val }}%
+          </span>
+          {% endif %}
+        </div>
+        {% set res_val = t.verified_resolution if t.verified_resolution is defined else t.resolution_action %}
+        {% if res_val %}
+        <p class="text-[11px] text-success-content bg-success/10 px-2 py-1 rounded-lg">
+          <span class="font-bold">الحل المعتمد:</span> {{ res_val }}
+        </p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% set deals_list = (payload.deals if payload else similar_deals) %}
+    {% if deals_list %}
+    <div class="pt-2 border-t border-base-300 space-y-2">
+      <p class="text-[11px] font-bold text-base-content/70 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-secondary" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        صفقات مرتبطة في مسار المبيعات:
+      </p>
+      {% for d in deals_list %}
+      <div class="p-2.5 rounded-xl bg-base-100 border border-base-300 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold truncate">
+          <bdi dir="ltr" class="font-mono text-secondary">#{{ d.id }}</bdi> — {{ d.title }}
+        </span>
+        {% if d.value is defined and d.currency is defined %}
+        <span class="badge badge-xs badge-outline font-mono shrink-0" dir="ltr">
+          {{ "{:,.2f}".format(d.value) }} {{ d.currency }}
+        </span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if (payload and payload.is_confirmation_required) or is_confirmation_required %}
+    {% set p_action = (payload.pending_action if payload and payload.pending_action else pending_action) or {} %}
+    {% set hitl_box_id = 'hitl-action-' ~ (p_action.action_name or 'box') ~ '-' ~ (hitl_uid | default('1')) %}
+    <div id="{{ hitl_box_id }}" class="pt-2 border-t border-base-300">
+      <div class="p-3.5 rounded-xl bg-warning/10 border border-warning/30 space-y-2.5">
+        <div class="flex items-start gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-warning shrink-0 mt-0.5" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div class="space-y-0.5">
+            <p class="font-bold text-xs text-base-content">بوابة التأكيد البشري الإلزامية (HITL Gate):</p>
+            <p class="text-[11px] text-base-content/75 leading-relaxed">
+              يتطلب هذا الإجراء الحساس ({{ p_action.action_name or 'تعديل السجلات' }}) اعتماداً صريحاً منك قبل تنفيذه في
+              المنظومة.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1 border-t border-warning/20">
+          <form hx-post="/ai/confirm-action" hx-target="#{{ hitl_box_id }}" hx-swap="outerHTML" class="inline-flex">
+            <input type="hidden" name="action_name" value="{{ p_action.action_name or 'custom_action' }}" />
+            <input type="hidden" name="confirmed" value="true" />
+            <button type="submit" hx-disabled-elt="this"
+              class="btn btn-xs btn-primary rounded-lg gap-1 font-semibold shadow-xs">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              تأكيد واعتماد الإجراء
+            </button>
+          </form>
+          <form hx-post="/ai/confirm-action" hx-target="#{{ hitl_box_id }}" hx-swap="outerHTML" class="inline-flex">
+            <input type="hidden" name="action_name" value="{{ p_action.action_name or 'custom_action' }}" />
+            <input type="hidden" name="confirmed" value="false" />
+            <button type="submit" hx-disabled-elt="this"
+              class="btn btn-xs btn-ghost text-base-content/60 hover:text-base-content rounded-lg">
+              إلغاء
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>

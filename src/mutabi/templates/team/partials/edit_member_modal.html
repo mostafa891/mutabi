@@ -1,0 +1,96 @@
+<div class="space-y-5">
+    <div class="flex items-center justify-between pb-3 border-b border-base-200">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-base text-base-content">{{ _('edit_member_title') }}</h3>
+                <p class="text-xs text-base-content/60 font-mono" dir="ltr">{{ member.email }}</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-circle btn-ghost" onclick="team_modal.close()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <!-- حاوية تنبيهات الأخطاء اللحظية -->
+    <div id="edit-member-modal-alert"></div>
+
+    <form hx-patch="/team/{{ member.id }}"
+          hx-target="#edit-member-modal-alert"
+          hx-indicator="#edit-member-spinner"
+          hx-disabled-elt="find button[type='submit']"
+          class="space-y-4">
+
+        <div class="space-y-1">
+            <label class="label py-0">
+                <span class="label-text text-xs font-bold">{{ _('member_full_name') }}</span>
+            </label>
+            <input type="text"
+                   name="full_name"
+                   value="{{ member.full_name or '' }}"
+                   placeholder="{{ _('member_full_name') }}"
+                   class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-100 focus:input-primary" />
+        </div>
+
+        <div class="space-y-1">
+            <label class="label py-0">
+                <span class="label-text text-xs font-bold">{{ _('member_password_reset') }}</span>
+            </label>
+            <input type="password"
+                   name="password"
+                   minlength="8"
+                   placeholder="{{ _('member_password_placeholder') }}"
+                   class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-100 focus:input-primary font-mono" dir="ltr" />
+        </div>
+
+        <div class="space-y-1.5">
+            <label class="label py-0">
+                <span class="label-text text-xs font-bold">{{ _('member_role_label') }}</span>
+            </label>
+            <div class="grid grid-cols-1 gap-2">
+                {% for r in roles %}
+                    {% set meta = role_metadata.get(r, {}) %}
+                    <label class="flex items-center justify-between p-3 rounded-2xl border border-base-300 bg-base-200/40 hover:bg-base-200 cursor-pointer transition-all">
+                        <div class="flex items-center gap-3">
+                            <input type="radio" name="role" value="{{ r.value }}" class="radio radio-primary radio-sm" {% if member.role == r %}checked{% endif %} />
+                            <div>
+                                <span class="font-bold text-xs text-base-content block">{{ meta.label }}</span>
+                                <span class="text-[11px] text-base-content/60 block">{{ meta.description }}</span>
+                            </div>
+                        </div>
+                        <span class="badge {{ meta.badge_class }} badge-xs font-bold">{{ r.value }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- حالة التفعيل -->
+        <div class="p-3 rounded-2xl bg-base-200/40 border border-base-300">
+            <label class="label cursor-pointer justify-start gap-3 py-0">
+                <input type="checkbox" name="is_active" value="true" class="checkbox checkbox-sm checkbox-success rounded-md" {% if member.is_active %}checked{% endif %} {% if member.id == current_user.id %}disabled{% endif %} />
+                <div>
+                    <span class="label-text text-xs font-bold text-base-content block">{{ _('member_status_active_title') }}</span>
+                    <span class="text-[11px] text-base-content/60 block">{{ _('member_status_active_desc') }}</span>
+                </div>
+            </label>
+        </div>
+
+        <div class="modal-action flex items-center justify-between pt-3 border-t border-base-200">
+            <div id="edit-member-spinner" class="htmx-indicator flex items-center gap-2 text-xs text-primary font-medium">
+                <span class="loading loading-spinner loading-xs"></span>
+                <span>{{ _('saving_changes') }}</span>
+            </div>
+
+            <div class="flex items-center gap-2 ms-auto">
+                <button type="button" class="btn btn-sm btn-ghost rounded-xl" onclick="team_modal.close()">{{ _('cancel') }}</button>
+                <button type="submit" hx-disabled-elt="this" class="btn btn-sm btn-primary rounded-xl px-5 font-bold shadow-md shadow-primary/20">
+                    {{ _('save_changes_btn') }}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

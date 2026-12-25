@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none" aria-label="Mutabi Logo">
+    <defs>
+        <linearGradient id="mutabi-titanium-flow" x1="9.5" y1="25.5" x2="26.5" y2="11" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#A1A1AA" />
+            <stop offset="50%" stop-color="#E4E4E7" />
+            <stop offset="100%" stop-color="#FFFFFF" />
+        </linearGradient>
+    </defs>
+    <rect width="36" height="36" rx="9" fill="#18181B" />
+    <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="8.25" stroke="#3F3F46" stroke-width="1" />
+    <path d="M9.5 25.5V11L18 19.5L26.5 11V25.5" stroke="url(#mutabi-titanium-flow)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="9.5" cy="25.5" r="2.6" fill="#A1A1AA" />
+    <circle cx="26.5" cy="25.5" r="2.6" fill="#F4F4F5" />
+    <circle cx="18" cy="19.5" r="2.9" fill="#F59E0B" stroke="#18181B" stroke-width="1.5" />
+</svg>

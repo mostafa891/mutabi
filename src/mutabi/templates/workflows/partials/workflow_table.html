@@ -1,0 +1,104 @@
+<div id="workflows-table-container" class="bg-base-100 rounded-3xl border border-base-300 shadow-sm overflow-hidden">
+    <!-- حقل مخفي لتمرير حالة سلة المحذوفات عبر HTMX -->
+    <input type="hidden" id="workflows-view-deleted-input" name="view_deleted" value="{{ 'true' if view_deleted else 'false' }}">
+
+    {% if view_deleted %}
+    <!-- شريط تنبيه حالة سلة المحذوفات لمسارات العمل -->
+    <div class="p-3.5 bg-error/10 border-b border-error/20 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 text-error">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span class="text-xs sm:text-sm font-semibold">{{ _('workflow_trash_banner') }}</span>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline btn-error rounded-lg"
+                hx-get="/workflows?view_deleted=false"
+                hx-target="#workflows-table-container"
+                hx-swap="outerHTML"
+                onclick="setWorkflowsTabActive(false)">
+            {{ _('workflow_return_active') }}
+        </button>
+    </div>
+    {% endif %}
+
+    <div class="overflow-x-auto">
+        <table class="table table-sm min-w-[850px] w-full text-start">
+            <thead>
+                <tr class="bg-base-200/60 text-base-content/70 border-b border-base-300 text-xs font-bold uppercase tracking-wider">
+                    <th class="py-3.5 px-4">{{ _('workflow_col_name') }}</th>
+                    <th class="py-3.5 px-4">{{ _('workflow_col_trigger') }}</th>
+                    <th class="py-3.5 px-4 text-center">{{ _('workflow_col_nodes') }}</th>
+                    <th class="py-3.5 px-4 text-center">{{ _('workflow_col_status') }}</th>
+                    <th class="py-3.5 px-4">{{ _('workflow_col_created') }}</th>
+                    <th class="py-3.5 px-4 text-center">{{ _('workflow_col_actions') }}</th>
+                </tr>
+            </thead>
+            <tbody id="workflows-table-body">
+                {% if workflows %}
+                    {% for wf in workflows %}
+                        {% set workflow = wf %}
+                        {% include "workflows/partials/workflow_row.html" %}
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="py-12 px-4 text-center">
+                            <div class="w-14 h-14 rounded-2xl bg-base-200 text-base-content/40 mx-auto flex items-center justify-center mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                            </div>
+                            <h4 class="font-bold text-sm text-base-content">{{ _('workflow_empty_title') }}</h4>
+                            <p class="text-xs text-base-content/50 mt-1 max-w-sm mx-auto">
+                                {% if view_deleted %}
+                                {{ _('workflow_empty_desc_trash') }}
+                                {% else %}
+                                {{ _('workflow_empty_desc_active') }}
+                                {% endif %}
+                            </p>
+                            {% if not view_deleted %}
+                            <button type="button"
+                                    class="btn btn-primary btn-sm rounded-xl mt-4 gap-2 font-bold"
+                                    hx-get="/workflows/new"
+                                    hx-target="#workflow-modal-body"
+                                    onclick="workflow_modal.showModal()">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>{{ _('workflow_create_btn') }}</span>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ترقيم الصفحات (Pagination) -->
+    {% if total_pages > 1 %}
+    <div class="p-4 border-t border-base-content/10 flex items-center justify-between text-xs text-base-content/60 bg-base-200/30">
+        <div>{{ _('total_records') }}: <span class="font-mono font-bold">{{ total_count }}</span></div>
+        <div class="join">
+            {% for p in range(1, total_pages + 1) %}
+            <button type="button"
+                    class="join-item btn btn-xs rounded-lg {% if p == page %}btn-primary font-bold{% else %}btn-ghost{% endif %}"
+                    hx-get="/workflows?page={{ p }}&trigger={{ current_trigger | urlencode }}&view_deleted={{ view_deleted|lower }}&search={{ search | urlencode }}"
+                    hx-target="#workflows-table-container"
+                    hx-swap="outerHTML">
+                {{ p }}
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% if request.headers.get("HX-Request") and total_active is defined %}
+<span id="workflows-active-badge" hx-swap-oob="true" class="badge badge-sm {% if not view_deleted %}badge-neutral{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ total_active }}</span>
+<span id="workflow-kpi-active" hx-swap-oob="true" class="text-2xl sm:text-3xl font-extrabold text-success font-mono">{{ total_active }}</span>
+{% endif %}
+{% if request.headers.get("HX-Request") and total_deleted is defined %}
+<span id="workflows-trash-badge" hx-swap-oob="true" class="badge badge-sm {% if view_deleted %}badge-neutral text-white{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ total_deleted }}</span>
+{% endif %}
+{% if request.headers.get("HX-Request") and total_count is defined %}
+<span id="workflow-kpi-total" hx-swap-oob="true" class="text-2xl sm:text-3xl font-extrabold text-base-content font-mono">{{ total_count }}</span>
+{% endif %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ feature_name }} — قريباً في {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-16 text-center space-y-6">
+    <div class="w-20 h-20 mx-auto rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+    </div>
+
+    <div class="space-y-2">
+        <div class="inline-flex items-center gap-2">
+            <span class="badge badge-primary badge-outline text-xs font-mono font-bold">{{ layer_tag }}</span>
+            <span class="badge badge-warning badge-sm font-bold">قيد التطوير المجدول</span>
+        </div>
+        <h1 class="text-3xl font-black text-base-content tracking-tight">
+            {{ feature_name }}
+        </h1>
+        <p class="text-sm text-base-content/60 max-w-md mx-auto leading-relaxed">
+            {{ feature_description }}
+        </p>
+    </div>
+
+    <div class="p-6 bg-base-100 rounded-3xl border border-base-content/10 shadow-sm text-start space-y-3">
+        <h3 class="font-bold text-xs text-base-content/70">ما تتضمنه هذه المرحلة:</h3>
+        <ul class="text-xs text-base-content/80 space-y-2 list-disc list-inside">
+            {% for highlight in highlights %}
+            <li>{{ highlight }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="pt-2">
+        <a href="/" class="btn btn-primary btn-sm rounded-xl px-6 gap-2 shadow-md shadow-primary/20">
+            العودة للوحة التحكم
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% set sla = ticket_service.get_sla_status(ticket) %}
+{% set p_meta = priority_meta.get(ticket.priority, {}) %}
+{% set s_meta = status_meta.get(ticket.status, {}) %}
+
+<div id="ticket-card-{{ ticket.id }}"
+     data-ticket-id="{{ ticket.id }}"
+     data-status="{{ ticket.status.value }}"
+     class="ticket-kanban-card card bg-base-100 shadow-xs hover:shadow-md border border-base-content/10 hover:border-primary/40 rounded-xl p-3 transition-all duration-150 cursor-grab active:cursor-grabbing group select-none shrink-0 w-full min-h-[110px] max-h-[136px] overflow-hidden flex flex-col justify-between">
+
+    <!-- 1. السطر العلوي: معرف التذكرة + شارة الـ SLA الملونة -->
+    <div class="flex items-center justify-between gap-1.5 min-w-0">
+        <span class="font-mono text-[11px] text-base-content/50 font-bold inline-flex items-center" dir="ltr"><bdi>#TCK-{{ ticket.id }}</bdi></span>
+
+        {% set is_closed_tck = ticket.status.value in ['resolved', 'closed'] if ticket.status.value is defined else ticket.status in ['resolved', 'closed'] %}
+        {% if is_closed_tck %}
+            <span class="badge badge-ghost text-base-content/50 border border-base-content/10 badge-xs font-mono px-1.5 py-0.5 inline-flex items-center gap-1 shrink-0" title="تم الانتهاء من التذكرة">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{{ _('status_' ~ ticket.status.value) or ticket.status.value }}</span>
+            </span>
+        {% elif ticket.is_sla_breached %}
+            <span class="badge badge-xs bg-error/15 text-error border border-error/30 font-mono font-bold px-1.5 py-0.5 inline-flex items-center gap-1 shrink-0" title="تم خرق مهلة الـ SLA">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>{{ _('sla_breached') or 'SLA Breached' }}</span>
+            </span>
+        {% elif ticket.sla_paused_at %}
+            <span class="badge badge-xs bg-base-300 text-base-content/70 border border-base-content/10 font-mono font-medium px-1.5 py-0.5 inline-flex items-center gap-1 shrink-0" title="مؤقت الـ SLA متوقف بانتظار العميل">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>{{ _('sla_paused') or 'SLA Paused' }}</span>
+            </span>
+        {% elif sla.remaining_str %}
+            <span class="badge badge-xs bg-success/15 text-success border border-success/30 font-mono font-semibold px-1.5 py-0.5 inline-flex items-center gap-1 shrink-0" title="المتبقي من مهلة الـ SLA">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>{{ sla.remaining_str }}</span>
+            </span>
+        {% endif %}
+    </div>
+
+    <!-- 2. السطر الأوسط: عنوان التذكرة (line-clamp-2) مع فتح المودال -->
+    <div class="my-0.5 min-w-0">
+        <button type="button"
+                class="font-semibold text-xs text-base-content leading-snug hover:text-primary transition-colors line-clamp-2 text-start select-none w-full cursor-pointer"
+                title="{{ ticket.subject }}"
+                hx-get="/tickets/{{ ticket.id }}"
+                hx-target="#ticket-modal-body"
+                onclick="ticket_modal.showModal()">
+            {{ ticket.subject }}
+        </button>
+    </div>
+
+    <!-- 3. السطر السفلي: اسم العميل + أولوية التذكرة + الـ mini-select للنقل السريع -->
+    <div class="pt-1.5 border-t border-base-200/80 flex items-center justify-between gap-1.5 text-[11px] shrink-0">
+        <div class="flex items-center gap-1.5 min-w-0 flex-1 truncate">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-base-content/40 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span class="text-base-content/70 truncate max-w-[120px]" title="{{ ticket.contact.name if ticket.contact else 'بدون عميل' }}">
+                {{ ticket.contact.name if ticket.contact else 'بدون عميل' }}
+            </span>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+            <!-- شارة الأولوية -->
+            {% set is_closed_ticket = (ticket.status.value in ['resolved', 'closed'] if ticket.status.value is defined else ticket.status in ['resolved', 'closed']) %}
+            {% if is_closed_ticket %}
+            <span class="badge badge-ghost text-base-content/60 badge-xs font-mono px-1.5 py-0.5 rounded" title="تذكرة مكتملة/مغلقة">
+                {{ p_meta.label or ticket.priority.value }}
+            </span>
+            {% else %}
+            <span class="badge {{ p_meta.badge or 'badge-ghost' }} badge-xs font-mono font-bold px-1.5 py-0.5 rounded uppercase">
+                {{ p_meta.label or ticket.priority.value }}
+            </span>
+            {% endif %}
+
+            <!-- محدد الحالة السريع (Mini-select) -->
+            <select class="select select-xs select-ghost rounded text-[10px] font-bold h-5 min-h-0 px-1 py-0 text-base-content/50 hover:text-base-content hover:bg-base-200 cursor-pointer border border-transparent hover:border-base-content/10 shrink-0"
+                    name="new_status"
+                    title="{{ _('change_status') or 'تغيير الحالة' }}"
+                    hx-patch="/tickets/{{ ticket.id }}/move-status"
+                    hx-include="this"
+                    hx-target="#ticket-card-{{ ticket.id }}"
+                    hx-swap="outerHTML">
+                {% for st, meta in status_meta.items() %}
+                <option value="{{ st.value }}" {% if st == ticket.status %}selected{% endif %}>
+                    {{ meta.label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+</div>

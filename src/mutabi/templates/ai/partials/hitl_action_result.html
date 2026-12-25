@@ -1,0 +1,16 @@
+<div class="p-3 rounded-xl border {% if confirmed %}bg-success/10 border-success/30 text-success-content{% else %}bg-base-200 border-base-300 text-base-content/70{% endif %} flex items-center justify-between gap-3 text-xs animate-fade-in">
+    <div class="flex items-center gap-2">
+        {% if confirmed %}
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-success shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <span class="text-base-content"><strong>تم الاعتماد:</strong> تم تسجيل الموافقة البشرية على إجراء ({{ action_name }}) في سجل التدقيق؛ يرجى استكمال التنفيذ من الشاشة المختصة.</span>
+        {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <span class="text-base-content/70"><strong>تم الإلغاء:</strong> تم إلغاء تنفيذ إجراء ({{ action_name }}).</span>
+        {% endif %}
+    </div>
+    <span class="badge badge-xs {% if confirmed %}badge-success{% else %}badge-ghost{% endif %} font-mono">HITL Logged</span>
+</div>

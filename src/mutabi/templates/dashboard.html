@@ -1,0 +1,524 @@
+{% extends "base.html" %}
+{% import "macros/ui.html" as ui %}
+
+{% block title %}{{ _('dashboard_title') }} — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+{% set _is_en = (locale == 'en') if (locale is defined and locale) else (get_locale() == 'en') %}
+<div class="space-y-6 min-w-0 max-w-full">
+    <!-- 1. ترويسة الترحيب والإجراءات السريعة (Welcome & Quick Action Launchpad) -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-base-100 p-4 sm:p-6 min-w-0 rounded-3xl border border-base-content/10 shadow-xs">
+        <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="badge badge-primary badge-outline badge-sm font-mono uppercase tracking-wider">{{ current_user.role.value }}</span>
+                <span class="text-xs text-base-content/50">{{ _('dashboard_subtitle') }}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-base-content">
+                {{ _('welcome') }}{{ ', ' if _is_en else '، ' }}{{ current_user.full_name or current_user.email.split('@')[0] }}
+            </h1>
+            <p class="text-xs sm:text-sm text-base-content/60">
+                {{ _('dashboard_hero_desc') if _('dashboard_hero_desc') != 'dashboard_hero_desc' else ('ملخص فوري للمبيعات، المتابعات اليومية، ومستوى الالتزام بالتذاكر.' if not _is_en else 'Real-time overview of your pipeline, daily follow-ups, and SLA commitments.') }}
+            </p>
+        </div>
+
+        <!-- أزرار الإجراءات السريعة (Quick Action Buttons) -->
+        <div class="flex items-center gap-2 flex-wrap self-start lg:self-auto">
+            <a href="/contacts"
+               class="btn btn-sm btn-primary rounded-xl gap-2 shadow-md shadow-primary/20 hover:shadow-primary/30 text-xs font-bold transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+                <span>{{ _('quick_new_contact') }}</span>
+            </a>
+
+            <a href="/pipeline"
+               class="btn btn-sm btn-secondary rounded-xl gap-2 shadow-md shadow-secondary/20 hover:shadow-secondary/30 text-xs font-bold transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>{{ _('quick_new_deal') }}</span>
+            </a>
+
+            <a href="/tickets"
+               class="btn btn-sm btn-ghost border border-base-content/10 bg-base-200/50 hover:bg-base-200 rounded-xl gap-2 text-xs font-bold transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+                <span>{{ _('quick_new_ticket') }}</span>
+            </a>
+
+            <a href="/search"
+               class="btn btn-sm btn-ghost border border-base-content/10 bg-base-200/50 hover:bg-base-200 rounded-xl gap-2 text-xs font-bold transition-all"
+               title="{{ _('quick_smart_search') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-info" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span>{{ _('quick_smart_search') }}</span>
+            </a>
+
+            <!-- زر مزامنة التقويم iCalendar -->
+            <button type="button"
+                    data-open-modal="calendar_modal"
+                    class="btn btn-sm btn-ghost border border-base-content/10 bg-base-200/50 hover:bg-base-200 rounded-xl gap-2 text-xs font-bold transition-all"
+                    title="{{ 'Calendar Sync (.ics)' if _is_en else 'مزامنة التقويم (.ics)' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>{{ 'Calendar Sync' if _is_en else 'مزامنة التقويم' }}</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. قمرة القيادة الصباحية (Zero-Inbox Activity Cockpit) -->
+    {% include "dashboard/partials/morning_worklist.html" %}
+
+    <!-- 3. كروت المؤشرات التنفيذية الرئيسية (Executive KPI Cards) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- كارت 1: قاعدة العملاء النشطة -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between gap-3 min-w-0">
+            <div class="space-y-1 min-w-0 flex-1">
+                <span class="text-xs text-base-content/50 font-bold block">{{ _('kpi_total_contacts') }}</span>
+                <bdi dir="ltr" class="text-2xl sm:text-3xl font-black text-base-content font-mono tabular-nums">{{ contacts_count }}</bdi>
+                <div class="text-[11px] text-base-content/60">
+                    <a href="/contacts" class="text-primary font-bold hover:underline">{{ _('view_records') }} {{ '←' if locale == 'ar' else '→' }}</a>
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- كارت 2: قيمة المسار البيعي للصفقات مفصولاً حسب العملة -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between gap-3 min-w-0">
+            <div class="space-y-1 min-w-0 flex-1">
+                <span class="text-xs text-base-content/50 font-bold block">{{ _('kpi_pipeline_value') }}</span>
+                {% if pipeline_by_currency and pipeline_by_currency|length > 0 %}
+                <div class="flex flex-wrap items-baseline gap-2">
+                    {% for curr, val in pipeline_by_currency.items() %}
+                    <div class="flex items-baseline gap-1 bg-base-200/50 px-2 py-0.5 rounded-lg border border-base-content/5">
+                        <bdi dir="ltr" class="text-lg sm:text-2xl font-black text-success font-mono tabular-nums">{{ "{:,.0f}".format(val) }}</bdi>
+                        <span class="text-[11px] text-success/80 font-bold font-mono">{{ curr }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="flex items-baseline gap-1">
+                    <bdi dir="ltr" class="text-2xl sm:text-3xl font-black text-success font-mono tabular-nums">0</bdi>
+                    <span class="text-xs text-success/80 font-bold font-mono">SAR</span>
+                </div>
+                {% endif %}
+                <div class="text-[11px] text-base-content/60">
+                    <bdi dir="ltr" class="font-mono tabular-nums font-bold">{{ deals_count }}</bdi> {{ _('deals_word') }} · <a href="/pipeline" class="text-secondary font-bold hover:underline">{{ _('nav_pipeline') }} {{ '←' if locale == 'ar' else '→' }}</a>
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- كارت 3: الإيراد المتوقع الموزون (Weighted Forecast مع تلاشي الركود) ونسبة الحسم -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between gap-3 min-w-0">
+            <div class="space-y-1 min-w-0 flex-1">
+                <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="text-xs text-base-content/50 font-bold block">{{ 'Weighted True Forecast' if _is_en else 'التوقعات الموزونة الحقيقية' }}</span>
+                    <span class="badge badge-xs badge-info/15 text-info border-info/30 text-[9px] {{ 'font-mono' if _is_en else 'font-bold' }}" title="{{ 'Applies exponential decay e^(-0.05*overdue) to rotting deals' if _is_en else 'تطبق معادلة التلاشي الأسّي e^(-0.05*overdue) للصفقات الراكدة' }}">{{ 'Dynamic Decay' if _is_en else 'تآكل تلقائي' }}</span>
+                </div>
+                {% if forecast_by_currency and forecast_by_currency|length > 0 %}
+                <div class="flex flex-wrap items-baseline gap-2">
+                    {% for curr, val in forecast_by_currency.items() %}
+                    <div class="flex items-baseline gap-1 bg-base-200/50 px-2 py-0.5 rounded-lg border border-base-content/5">
+                        <bdi dir="ltr" class="text-lg sm:text-2xl font-black text-secondary font-mono tabular-nums">{{ "{:,.0f}".format(val) }}</bdi>
+                        <span class="text-[11px] text-secondary/80 font-bold font-mono">{{ curr }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="flex items-baseline gap-1">
+                    <bdi dir="ltr" class="text-2xl sm:text-3xl font-black text-secondary font-mono tabular-nums">0</bdi>
+                    <span class="text-xs text-secondary/80 font-bold font-mono">SAR</span>
+                </div>
+                {% endif %}
+                <div class="text-[11px] text-base-content/60">
+                    {{ _('kpi_win_rate') }}: <bdi dir="ltr" class="badge badge-xs badge-success font-mono tabular-nums font-bold">{{ win_rate }}%</bdi>
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- كارت 4: تذاكر الدعم والالتزام بـ SLA -->
+        <div class="bg-base-100 p-4 sm:p-5 rounded-3xl border border-base-content/10 shadow-xs flex items-center justify-between gap-3 min-w-0">
+            <div class="space-y-1 min-w-0 flex-1">
+                <span class="text-xs text-base-content/50 font-bold block">{{ _('kpi_active_tickets') }}</span>
+                <bdi dir="ltr" class="text-2xl sm:text-3xl font-black text-warning font-mono tabular-nums">{{ tickets_count }}</bdi>
+                <div class="text-[11px] text-base-content/60">
+                    {% if overdue_tickets_count > 0 %}
+                    <span class="badge badge-xs badge-error text-white font-bold gap-1"><bdi dir="ltr" class="font-mono tabular-nums">{{ overdue_tickets_count }}</bdi> {{ _('kpi_overdue') }}</span> · <a href="/tickets" class="text-warning font-bold hover:underline">{{ _('nav_tickets') }} {{ '←' if locale == 'ar' else '→' }}</a>
+                    {% else %}
+                    <span class="badge badge-xs badge-success text-white font-bold">{{ _('kpi_within_sla') }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. مسار التحويل البيعي (Pipeline Funnel Stages Breakdown) -->
+    <div class="bg-base-100 p-4 sm:p-6 min-w-0 overflow-hidden rounded-3xl border border-base-content/10 shadow-xs space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+                <h2 class="text-base sm:text-lg font-black text-base-content flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    <span>{{ _('pipeline_funnel_title') }}</span>
+                </h2>
+                <p class="text-xs text-base-content/60 mt-0.5">
+                    {{ _('pipeline_funnel_desc') }}
+                </p>
+            </div>
+            <a href="/pipeline" class="btn btn-xs btn-ghost border border-base-content/10 rounded-lg text-xs gap-1">
+                <span>{{ _('open_kanban_board') }}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {% set funnel_stages = [
+                ('lead', _('stage_lead'), 'primary', 'bg-primary/10 text-primary border-primary/20'),
+                ('qualified', _('stage_qualified'), 'info', 'bg-info/10 text-info border-info/20'),
+                ('proposal', _('stage_proposal'), 'warning', 'bg-warning/10 text-warning border-warning/20'),
+                ('negotiation', _('stage_negotiation'), 'secondary', 'bg-secondary/10 text-secondary border-secondary/20'),
+                ('won', _('stage_won'), 'success', 'bg-success/10 text-success border-success/20'),
+                ('lost', _('stage_lost'), 'error', 'bg-error/10 text-error border-error/20')
+            ] %}
+
+            {% for stage_key, stage_label, stage_color, stage_class in funnel_stages %}
+                {% set st_data = pipeline_stats.get(stage_key, {'count': 0, 'currencies': {}, 'total_value': 0}) %}
+                <div class="p-3.5 rounded-2xl bg-base-200/40 border border-base-content/5 flex flex-col justify-between space-y-2 hover:bg-base-200/70 transition-all min-w-0">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="text-xs font-bold text-base-content truncate">{{ stage_label }}</span>
+                        <span class="badge badge-xs {{ stage_class }} font-mono tabular-nums font-bold shrink-0">{{ st_data.count }}</span>
+                    </div>
+                    <div>
+                        {% if st_data.currencies and st_data.currencies|length > 0 %}
+                        <div class="space-y-0.5">
+                            {% for curr, c_val in st_data.currencies.items() %}
+                            <div class="text-xs font-black font-mono text-base-content flex items-center justify-between">
+                                <bdi dir="ltr">{{ "{:,.0f}".format(c_val) }}</bdi>
+                                <span class="text-[10px] text-base-content/50 font-mono">{{ curr }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-sm font-black font-mono text-base-content">
+                            <bdi dir="ltr">0</bdi>
+                            <span class="text-[10px] text-base-content/50 font-normal">SAR</span>
+                        </div>
+                        {% endif %}
+                        <div class="w-full bg-base-300 h-1.5 rounded-full mt-2 overflow-hidden">
+                            {% set pct = (st_data.count / deals_count * 100) if deals_count > 0 else 0 %}
+                            <div class="bg-{{ stage_color }} h-full rounded-full transition-all duration-500" {{ ('style="width: ' ~ (pct|round(1)|string) ~ '%;"') | safe }}></div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 4. القسم المزدوج: أحدث الصفقات وتذاكر الدعم العاجلة (Two-Column Section) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- العمود الأول: أحدث الصفقات البيعية -->
+        <div class="bg-base-100 p-4 sm:p-6 min-w-0 overflow-hidden rounded-3xl border border-base-content/10 shadow-xs flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-black text-sm text-base-content">{{ _('recent_deals_title') }}</h3>
+                            <span class="text-[11px] text-base-content/50">{{ _('recent_deals_desc') }}</span>
+                        </div>
+                    </div>
+                    <a href="/pipeline" class="text-xs font-bold text-secondary hover:underline shrink-0">{{ _('view_all') }} {{ '←' if locale == 'ar' else '→' }}</a>
+                </div>
+
+                {% if recent_deals and recent_deals|length > 0 %}
+                <div class="divide-y divide-base-content/5">
+                    {% for d in recent_deals %}
+                    <div class="py-3 flex items-center justify-between gap-3 hover:bg-base-200/30 px-2 rounded-xl transition-colors">
+                        <div class="min-w-0 flex-1">
+                            <a href="/pipeline/deals/{{ d.id }}" class="font-bold text-xs sm:text-sm text-base-content hover:text-primary truncate block">
+                                {{ d.title }}
+                            </a>
+                            <div class="flex items-center gap-2 text-[11px] text-base-content/50 mt-0.5">
+                                {% if d.contact %}
+                                <span class="truncate">{{ d.contact.name }}</span>
+                                <span>·</span>
+                                {% endif %}
+                                <bdi dir="ltr" class="font-mono tabular-nums text-success font-bold">{{ "{:,.0f}".format(d.value) }} {{ d.currency }}</bdi>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            {% set st_meta = stage_meta.get(d.stage, {'title': d.stage.value if hasattr(d.stage, 'value') else d.stage, 'badge': 'badge-ghost'}) %}
+                            <span class="badge {{ st_meta.badge }} badge-xs sm:badge-sm font-bold">{{ st_meta.title }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="py-8 text-center text-base-content/40 text-xs">
+                    {{ _('empty_recent_deals') }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="pt-3 border-t border-base-content/5 mt-3">
+                <a href="/pipeline" class="btn btn-sm btn-ghost w-full rounded-xl text-xs gap-1 text-base-content/70">
+                    <span>{{ _('nav_pipeline') }}</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- العمود الثاني: تذاكر الدعم الفني العاجلة والحرجة -->
+        <div class="bg-base-100 p-4 sm:p-6 min-w-0 overflow-hidden rounded-3xl border border-base-content/10 shadow-xs flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-base-content/5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-black text-sm text-base-content">{{ _('priority_tickets_title') }}</h3>
+                            <span class="text-[11px] text-base-content/50">{{ _('priority_tickets_desc') }}</span>
+                        </div>
+                    </div>
+                    <a href="/tickets" class="text-xs font-bold text-warning hover:underline shrink-0">{{ _('view_all') }} {{ '←' if locale == 'ar' else '→' }}</a>
+                </div>
+
+                {% if recent_tickets and recent_tickets|length > 0 %}
+                <div class="divide-y divide-base-content/5">
+                    {% for t in recent_tickets %}
+                    <div class="py-3 flex items-center justify-between gap-3 hover:bg-base-200/30 px-2 rounded-xl transition-colors">
+                        <div class="min-w-0 flex-1">
+                            <button type="button"
+                                    class="font-bold text-xs sm:text-sm text-base-content hover:text-warning truncate block w-full max-w-full text-start cursor-pointer transition-colors"
+                                    hx-get="/tickets/{{ t.id }}"
+                                    hx-target="#ticket-modal-body"
+                                    onclick="ticket_modal.showModal()"
+                                    title="{{ t.subject }}">
+                                {{ t.subject }}
+                            </button>
+                            <div class="flex items-center gap-2 text-[11px] text-base-content/50 mt-0.5">
+                                {% if t.contact %}
+                                <span class="truncate">{{ t.contact.name }}</span>
+                                <span>·</span>
+                                {% endif %}
+                                <bdi dir="ltr" class="font-mono tabular-nums">{{ t.created_at.strftime('%Y-%m-%d') if t.created_at else '' }}</bdi>
+                            </div>
+                        </div>
+                        <div class="shrink-0 flex items-center gap-1.5">
+                            {% if t.priority.value == 'urgent' %}
+                            <span class="badge badge-error text-white badge-xs sm:badge-sm font-bold">{{ _('priority_urgent') }}</span>
+                            {% elif t.priority.value == 'high' %}
+                            <span class="badge badge-warning badge-xs sm:badge-sm font-bold">{{ _('priority_high') }}</span>
+                            {% elif t.priority.value == 'medium' %}
+                            <span class="badge badge-info badge-xs sm:badge-sm font-bold">{{ _('priority_medium') }}</span>
+                            {% elif t.priority.value == 'low' %}
+                            <span class="badge badge-ghost badge-xs sm:badge-sm font-bold">{{ _('priority_low') }}</span>
+                            {% else %}
+                            <span class="badge badge-ghost badge-xs sm:badge-sm font-mono">{{ t.priority.value }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="py-8 text-center text-base-content/40 text-xs">
+                    {{ _('empty_urgent_tickets') }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="pt-3 border-t border-base-content/5 mt-3">
+                <a href="/tickets" class="btn btn-sm btn-ghost w-full rounded-xl text-xs gap-1 text-base-content/70">
+                    <span>{{ _('nav_tickets') }}</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. جدول العملاء المسجلين حديثاً (Recently Added Contacts Table) -->
+    <div class="bg-base-100 p-4 sm:p-6 min-w-0 max-w-full overflow-hidden rounded-3xl border border-base-content/10 shadow-xs space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+                <h3 class="font-black text-sm sm:text-base text-base-content flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <span>{{ _('recent_contacts_title') }}</span>
+                </h3>
+                <span class="text-xs text-base-content/50">{{ _('recent_contacts_desc') }}</span>
+            </div>
+            <a href="/contacts" class="btn btn-xs btn-primary btn-outline rounded-lg text-xs gap-1">
+                <span>{{ _('view_all') }}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+            </a>
+        </div>
+
+        <div class="overflow-x-auto w-full">
+            <table class="table table-zebra w-full text-start text-xs">
+                <thead>
+                    <tr class="bg-base-200/50 text-base-content/60 border-b border-base-content/10">
+                        <th class="py-2.5 px-3">{{ _('col_name_details') }}</th>
+                        <th class="py-2.5 px-3">{{ _('col_company') }}</th>
+                        <th class="py-2.5 px-3">{{ _('col_phone') }}</th>
+                        <th class="py-2.5 px-3">{{ _('col_stage') }}</th>
+                        <th class="py-2.5 px-3 text-center">{{ _('label_actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-base-content/5">
+                    {% if recent_contacts and recent_contacts|length > 0 %}
+                    {% for c in recent_contacts %}
+                    <tr class="hover">
+                        <td class="py-2.5 px-3">
+                            <div class="font-bold text-base-content">{{ c.name }}</div>
+                            <bdi dir="ltr" class="text-[10px] text-base-content/50 font-mono block truncate max-w-[200px]">{{ c.email or '—' }}</bdi>
+                        </td>
+                        <td class="py-2.5 px-3 text-base-content/70">
+                            {{ c.company or '—' }}
+                        </td>
+                        <td class="py-2.5 px-3 text-base-content/70">
+                            <bdi dir="ltr" class="font-mono tabular-nums">{{ c.phone or '—' }}</bdi>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            {% set st_val = c.stage.value if hasattr(c.stage, 'value') else c.stage %}
+                            <span class="badge badge-xs badge-ghost font-medium">
+                                {{ _('stage_' + st_val) }}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <a href="/contacts/{{ c.id }}" class="btn btn-ghost btn-xs btn-circle text-primary hover:bg-primary/10" title="{{ _('view_contact_profile') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-base-content/40">
+                            {{ _('empty_recent_contacts') }}
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- النافذة المنبثقة لإنشاء وتعديل وتفاصيل التذكرة (Dialog Modal) -->
+<dialog id="ticket_modal" class="modal backdrop-blur-xs">
+    <div id="ticket-modal-body" class="contents">
+        <!-- يتم جلب محتوى النافذة ديناميكياً عبر HTMX من /tickets/{id} -->
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>{{ _('btn_close') }}</button>
+    </form>
+</dialog>
+
+<!-- نافذة مزامنة التقويم iCalendar (RFC 5545 Feed Modal) -->
+<dialog id="calendar_modal" class="modal backdrop-blur-xs">
+    <div class="modal-box bg-base-100 rounded-3xl border border-base-content/10 shadow-2xl p-6 sm:p-7 max-w-lg w-full space-y-4">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-base text-base-content">{{ 'Personal Calendar Sync (.ics)' if _is_en else 'مزامنة التقويم الشخصي (.ics)' }}</h3>
+                    <p class="text-xs text-base-content/60">{{ 'Connect follow-up reminders and SLA tickets directly to your phone and desktop calendar' if _is_en else 'ربط مواعيد المتابعات وتذاكر الـ SLA مباشرة بتقويم هاتفك وحاسوبك' }}</p>
+                </div>
+            </div>
+            <form method="dialog">
+                <button class="btn btn-ghost btn-circle btn-xs text-base-content/50 hover:text-base-content" aria-label="{{ _('btn_close') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </form>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-base-200/50 border border-base-content/5 space-y-3">
+            <div class="space-y-1">
+                <span class="text-xs font-bold text-base-content block">{{ 'Direct Subscription URL (Webcal / HTTPS):' if _is_en else 'رابط الاشتراك المباشر (Webcal / HTTPS):' }}</span>
+                <div class="flex items-center gap-2">
+                    <input type="text"
+                           readonly
+                           id="cal-feed-input"
+                           value="{{ request.base_url }}calendar/feed/{{ calendar_token }}.ics"
+                           class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-100 font-mono text-base-content/80"
+                           dir="ltr" />
+                    <button type="button"
+                            data-copy-text="{{ request.base_url }}calendar/feed/{{ calendar_token }}.ics"
+                            data-copy-label="{{ 'Calendar feed URL' if _is_en else 'رابط التقويم' }}"
+                            class="btn btn-sm btn-primary rounded-xl shrink-0 gap-1.5 font-bold shadow-xs">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span>{{ 'Copy' if _is_en else 'نسخ' }}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-2 text-xs text-base-content/70">
+            <span class="font-bold text-base-content block">{{ 'Quick Sync Steps:' if _is_en else 'خطوات المزامنة السريعة:' }}</span>
+            <ul class="space-y-1.5 list-disc list-inside ps-1">
+                {% if _is_en %}
+                <li><b>Apple Calendar (iOS / macOS):</b> Open Calendar &gt; File &gt; New Calendar Subscription &gt; Paste URL.</li>
+                <li><b>Google Calendar:</b> Settings &gt; Add calendar &gt; From URL &gt; Paste URL.</li>
+                <li><b>Outlook:</b> Add calendar &gt; Subscribe from web &gt; Paste URL and save.</li>
+                {% else %}
+                <li><b>Apple Calendar (iOS / macOS):</b> افتح التقويم &gt; ملف &gt; اشتراك تقويم جديد &gt; الصق الرابط.</li>
+                <li><b>Google Calendar:</b> الإعدادات &gt; إضافة تقويم &gt; من عنوان URL &gt; الصق الرابط.</li>
+                <li><b>Outlook:</b> إضافة تقويم &gt; الاشتراك من الويب &gt; الصق الرابط واحفظه.</li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div class="modal-action pt-2 flex items-center justify-between border-t border-base-200">
+            <span class="text-[11px] text-base-content/40 font-mono">RFC 5545 Compliant Feed</span>
+            <form method="dialog">
+                <button class="btn btn-sm btn-ghost rounded-xl text-xs">{{ _('btn_close') }}</button>
+            </form>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>{{ _('btn_close') }}</button>
+    </form>
+</dialog>
+{% endblock %}

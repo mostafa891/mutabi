@@ -1,0 +1,234 @@
+<!-- =============================================================================
+     قمرة العمل والأنشطة اليومية (Zero-Inbox Activity Cockpit)
+     منهجية البيع القائم على الأنشطة والمتابعات المستحقة وتذاكر الـ SLA الحرجة
+     ============================================================================= -->
+{% set _is_en = (locale == 'en') if (locale is defined and locale) else (get_locale() == 'en' if get_locale is defined else false) %}
+<div class="bg-base-100 rounded-3xl border border-base-content/10 p-4 sm:p-6 min-w-0 overflow-hidden shadow-xs space-y-4" data-test="morning-cockpit">
+    <!-- 1. شريط العنوان والهدف التشغيلي -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-base-200">
+        <div class="min-w-0">
+            {% set total_urgent = (due_followups | length) + (rotting_deals | length) + (overdue_tickets_count or 0) %}
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+                <h2 class="text-base sm:text-xl font-black text-base-content">
+                    {{ _('cockpit_title') }}
+                </h2>
+                {% if total_urgent == 0 %}
+                <span class="badge badge-success badge-sm font-bold {{ 'font-mono tracking-tight' if _is_en else '' }}">{{ 'Zero-Inbox' if _is_en else 'صفر مهام معلّقة' }}</span>
+                {% endif %}
+            </div>
+            <p class="text-xs text-base-content/60">
+                {{ _('cockpit_subtitle') }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            <span class="badge {% if total_urgent > 0 %}badge-error/15 text-error border-error/30 animate-pulse{% else %}badge-success/15 text-success border-success/30{% endif %} font-bold text-xs gap-1.5 px-3 py-1">
+                <span class="w-1.5 h-1.5 rounded-full {% if total_urgent > 0 %}bg-error{% else %}bg-success{% endif %}"></span>
+                <span><bdi dir="ltr" class="font-mono tabular-nums">{{ total_urgent }}</bdi> {{ _('cockpit_actions_needed') }}</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- 2. الأعمدة الثلاثة التفاعلية -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+
+        <!-- العمود 1: متابعات مستحقة أو متأخرة اليوم -->
+        <div class="bg-base-200/40 rounded-2xl p-3.5 sm:p-4 border border-base-content/5 flex flex-col justify-between space-y-3 min-w-0 overflow-hidden">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xs text-base-content truncate">{{ _('cockpit_due_today') }}</h3>
+                    </div>
+                    <span class="badge badge-sm font-mono tabular-nums font-bold shrink-0 bg-base-100 text-base-content border border-base-content/10">{{ due_followups | length }}</span>
+                </div>
+
+                <div class="space-y-2 max-h-[220px] overflow-y-auto pe-1">
+                    {% if due_followups %}
+                        {% for deal in due_followups %}
+                        {% set deal_st = deal.stage.value if hasattr(deal.stage, 'value') else deal.stage %}
+                        <div class="bg-base-100 p-2.5 rounded-xl border border-base-content/10 hover:border-primary/40 transition-all flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                                    {% if deal.reference_id %}
+                                    <bdi dir="ltr" class="text-[10px] font-mono tabular-nums text-primary font-bold whitespace-nowrap shrink-0">{{ deal.reference_id }}</bdi>
+                                    {% endif %}
+                                    <span class="badge badge-xs badge-ghost text-[10px]">{{ _('stage_' ~ deal_st) }}</span>
+                                </div>
+                                <a href="/pipeline/deals/{{ deal.id }}" class="font-bold text-xs text-base-content hover:text-primary transition-colors line-clamp-1">
+                                    {{ deal.title }}
+                                </a>
+                                {% if deal.contact %}
+                                <div class="text-[11px] text-base-content/60 truncate mt-0.5">
+                                    {{ deal.contact.name }}{% if deal.contact.phone %} • <bdi dir="ltr" class="font-mono tabular-nums">{{ deal.contact.phone }}</bdi>{% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end shrink-0">
+                                <span class="font-mono font-bold text-xs text-success block">
+                                    <bdi dir="ltr" class="tabular-nums">{{ "{:,.0f}".format(deal.value) }}</bdi>
+                                    <span class="text-[10px] text-base-content/60 font-mono">{{ deal.currency or 'SAR' }}</span>
+                                </span>
+                                <span class="text-[10px] text-error font-medium">{{ _('cockpit_due_badge') }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="py-8 text-center text-xs text-base-content/40 space-y-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-success/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <p class="font-medium">{{ _('cockpit_no_due') }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <a href="/pipeline" class="btn btn-xs btn-ghost text-primary hover:bg-primary/10 rounded-lg justify-start text-[11px]">
+                {{ _('cockpit_explore_pipeline') }}
+            </a>
+        </div>
+
+        <!-- العمود 2: صفقات مهددة بالركود (Rotting Deals) -->
+        <div class="bg-base-200/40 rounded-2xl p-3.5 sm:p-4 border border-base-content/5 flex flex-col justify-between space-y-3 min-w-0 overflow-hidden">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-xl bg-warning/15 text-warning flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xs text-base-content truncate">{{ _('cockpit_rotting_deals') }}</h3>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        {% if rotting_deals %}
+                            {% set ns = namespace(total=0) %}
+                            {% for d in rotting_deals %}
+                                {% if d.value %}{% set ns.total = ns.total + d.value %}{% endif %}
+                            {% endfor %}
+                            {% if ns.total > 0 %}
+                            <bdi dir="ltr" class="font-mono tabular-nums text-[10px] font-bold text-warning bg-warning/10 border border-warning/20 px-1.5 py-0.5 rounded-lg">{{ "{:,.0f}".format(ns.total) }} {{ rotting_deals[0].currency or 'SAR' }}</bdi>
+                            {% endif %}
+                        {% endif %}
+                        <span class="badge badge-sm font-mono tabular-nums font-bold shrink-0 bg-base-100 text-warning border border-warning/20">{{ rotting_deals | length }}</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2 max-h-[220px] overflow-y-auto pe-1">
+                    {% if rotting_deals %}
+                        {% for deal in rotting_deals %}
+                        <div class="bg-base-100 p-2.5 rounded-xl border border-warning/20 hover:border-warning/50 transition-all flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                                    {% if deal.reference_id %}
+                                    <bdi dir="ltr" class="text-[10px] font-mono tabular-nums text-warning font-bold whitespace-nowrap shrink-0">{{ deal.reference_id }}</bdi>
+                                    {% endif %}
+                                    <span class="badge badge-xs badge-warning/15 text-warning text-[10px]">{{ _('cockpit_rotting_badge') }}</span>
+                                </div>
+                                <a href="/pipeline/deals/{{ deal.id }}" class="font-bold text-xs text-base-content hover:text-warning transition-colors line-clamp-1">
+                                    {{ deal.title }}
+                                </a>
+                                {% if deal.contact %}
+                                <div class="text-[11px] text-base-content/60 truncate mt-0.5">
+                                    {{ deal.contact.name }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end shrink-0">
+                                <span class="font-mono font-bold text-xs text-base-content block">
+                                    <bdi dir="ltr" class="tabular-nums">{{ "{:,.0f}".format(deal.value) }}</bdi>
+                                    <span class="text-[10px] text-base-content/60 font-mono">{{ deal.currency or 'SAR' }}</span>
+                                </span>
+                                <span class="text-[10px] text-warning font-medium">{{ _('cockpit_needs_update') }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="py-8 text-center text-xs text-base-content/40 space-y-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-success/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            <p class="font-medium">{{ _('cockpit_no_rotting') }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <a href="/pipeline" class="btn btn-xs btn-ghost text-warning hover:bg-warning/10 rounded-lg justify-start text-[11px]">
+                {{ _('cockpit_activate_pipeline') }}
+            </a>
+        </div>
+
+        <!-- العمود 3: تذاكر الـ SLA الحرجة والمخترقة -->
+        <div class="bg-base-200/40 rounded-2xl p-3.5 sm:p-4 border border-base-content/5 flex flex-col justify-between space-y-3 min-w-0 overflow-hidden">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-xl bg-error/15 text-error flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-xs text-base-content truncate">{{ _('cockpit_urgent_tickets') }}</h3>
+                    </div>
+                    <span class="badge badge-sm font-mono tabular-nums font-bold shrink-0 bg-base-100 text-error border border-error/20">{{ overdue_tickets_count or (recent_tickets | length) }}</span>
+                </div>
+
+                <div class="space-y-2 max-h-[220px] overflow-y-auto pe-1">
+                    {% if recent_tickets %}
+                        {% for ticket in recent_tickets %}
+                        {% set t_status = ticket.status.value if hasattr(ticket.status, 'value') else ticket.status %}
+                        {% set t_priority = ticket.priority.value if hasattr(ticket.priority, 'value') else ticket.priority %}
+                        {% set is_terminal = t_status in ('resolved', 'closed') %}
+                        <div class="bg-base-100 p-2.5 rounded-xl border {% if ticket.is_sla_breached and not is_terminal %}border-error/30{% else %}border-base-content/10{% endif %} hover:border-error/50 transition-all flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                                    <bdi dir="ltr" class="text-[10px] font-mono tabular-nums text-base-content/50">#{{ ticket.id }}</bdi>
+                                    {% if ticket.is_sla_breached and not is_terminal %}
+                                    <span class="badge badge-xs badge-error font-bold">{{ _('cockpit_sla_breach') }}</span>
+                                    {% else %}
+                                    <span class="badge badge-xs badge-warning/20 text-warning font-semibold">{{ _('priority_' ~ t_priority) }}</span>
+                                    {% endif %}
+                                </div>
+                                <button type="button"
+                                        class="font-bold text-xs text-base-content hover:text-error transition-colors text-start line-clamp-1 cursor-pointer w-full max-w-full"
+                                        hx-get="/tickets/{{ ticket.id }}"
+                                        hx-target="#ticket-modal-body"
+                                        onclick="ticket_modal.showModal()"
+                                        title="{{ ticket.subject }}">
+                                    {{ ticket.subject }}
+                                </button>
+                                {% if ticket.contact %}
+                                <div class="text-[11px] text-base-content/60 truncate mt-0.5">
+                                    {{ ticket.contact.name }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end shrink-0">
+                                <span class="badge badge-xs badge-ghost font-medium whitespace-nowrap">{{ _('status_' ~ t_status) }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="py-8 text-center text-xs text-base-content/40 space-y-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto text-success/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <p class="font-medium">{{ _('cockpit_no_urgent_tickets') }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <a href="/tickets" class="btn btn-xs btn-ghost text-error hover:bg-error/10 rounded-lg justify-start text-[11px]">
+                {{ _('cockpit_helpdesk_link') }}
+            </a>
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,222 @@
+{% from "macros/avatar.html" import render_avatar %}
+<tr id="contact-row-{{ contact.id }}" class="hover transition-all duration-300 {% if contact.is_deleted %}opacity-60 bg-base-200/50{% endif %}">
+    <!-- 0. مربع الاختيار للإجراءات الجماعية (Bulk Selection) -->
+    <td class="py-3 px-3 w-8">
+        <input type="checkbox"
+               name="contact_select"
+               value="{{ contact.id }}"
+               class="checkbox checkbox-sm checkbox-primary rounded contact-bulk-checkbox"
+               onchange="updateBulkActionBar()" />
+    </td>
+
+    <!-- 1. اسم العميل مع أفتار والشركة وشارة واحدة فقط بحد أقصى -->
+    <td class="py-3 px-4 min-w-[220px] max-w-[280px]">
+        <div class="flex items-center gap-2.5">
+            {{ render_avatar(contact, size='sm') }}
+            <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <button type="button"
+                            hx-get="/contacts/{{ contact.id }}/drawer"
+                            hx-target="#drawer-content"
+                            hx-swap="innerHTML"
+                            onclick="contact_drawer.showModal()"
+                            class="font-bold text-sm text-base-content hover:text-primary transition-colors truncate text-start cursor-pointer">
+                        {{ contact.name }}
+                    </button>
+                    {% if contact.is_deleted %}
+                        <span class="badge badge-xs badge-error shrink-0">{{ _('badge_deleted') }}</span>
+                    {% elif contact.priority == 'high' %}
+                        <span class="badge badge-xs badge-error/20 text-error font-bold shrink-0">{{ _('priority_high') }}</span>
+                    {% endif %}
+                </div>
+                <span class="text-xs text-base-content/60 truncate mt-0.5">
+                    {% if contact.company %}{{ contact.company }}{% elif contact.job_title %}{{ contact.job_title }}{% else %}—{% endif %}
+                </span>
+            </div>
+        </div>
+    </td>
+
+    <!-- 2. معلومات الاتصال (الهاتف والإيميل) -->
+    <td class="py-3 px-4 whitespace-nowrap">
+        <div class="flex flex-col gap-0.5 text-xs">
+            {% if contact.phone %}
+                <div class="flex items-center gap-1.5" dir="ltr">
+                    <bdi dir="ltr" class="font-mono whitespace-nowrap">
+                        <button type="button"
+                                data-phone="{{ contact.phone }}"
+                                data-label="{{ _('col_phone') }}"
+                                onclick="copyToClipboard(this.dataset.phone, this.dataset.label)"
+                                class="text-base-content/80 hover:text-primary transition-colors font-mono cursor-pointer"
+                                title="{{ _('copy_phone') }}">
+                            {{ contact.phone }}
+                        </button>
+                    </bdi>
+                    <a href="https://wa.me/{{ contact.phone | replace('+', '') | replace(' ', '') | replace('-', '') }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="text-success/70 hover:text-success transition-all p-0.5"
+                       title="{{ _('whatsapp_chat') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+                        </svg>
+                    </a>
+                </div>
+            {% endif %}
+
+            {% if contact.email %}
+                <div class="flex items-center gap-1.5 min-w-0" onclick="event.stopPropagation()">
+                    <a href="mailto:{{ contact.email }}" class="text-[11px] text-base-content/60 hover:text-primary transition-colors truncate max-w-[150px]" title="{{ contact.email }}">
+                        {{ contact.email }}
+                    </a>
+                    <button type="button"
+                            data-copy-text="{{ contact.email }}"
+                            data-copy-label="{{ _('col_email') }}"
+                            class="text-base-content/30 hover:text-primary transition-colors p-0.5 cursor-pointer"
+                            title="{{ _('copy_email') or 'نسخ البريد الإلكتروني' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                    </button>
+                </div>
+            {% endif %}
+
+            {% if not contact.phone and not contact.email %}
+                <span class="text-xs text-base-content/40">—</span>
+            {% endif %}
+        </div>
+    </td>
+
+    <!-- 3. مرحلة المبيعات (Stage Badge) -->
+    <td class="py-3 px-4 whitespace-nowrap">
+        {% set stage_val = contact.stage.value if contact.stage is not string else contact.stage %}
+        {% if stage_val == 'lead' %}
+            <span class="badge badge-sm badge-info badge-outline font-medium">{{ _('stage_lead') }}</span>
+        {% elif stage_val == 'qualified' %}
+            <span class="badge badge-sm badge-primary badge-outline font-medium">{{ _('stage_qualified') }}</span>
+        {% elif stage_val == 'proposal' %}
+            <span class="badge badge-sm badge-secondary badge-outline font-medium">{{ _('stage_proposal') }}</span>
+        {% elif stage_val == 'negotiation' %}
+            <span class="badge badge-sm badge-warning badge-outline font-medium">{{ _('stage_negotiation') }}</span>
+        {% elif stage_val == 'won' %}
+            <span class="badge badge-sm badge-success font-medium text-success-content">{{ _('stage_won') }}</span>
+        {% elif stage_val == 'lost' %}
+            <span class="badge badge-sm badge-error badge-outline font-medium">{{ _('stage_lost') }}</span>
+        {% else %}
+            <span class="badge badge-sm badge-ghost">{{ stage_val }}</span>
+        {% endif %}
+    </td>
+
+    <!-- 4. المؤشر الخوارزمي: صحة العميل (Customer Health) -->
+    <td class="py-3 px-4 whitespace-nowrap">
+        {% set score = contact.health_score %}
+        {% set chealth = contact.customer_health %}
+        <div class="flex items-center gap-1.5">
+            <span class="badge badge-xs font-mono font-bold {% if score >= 75 %}badge-success/20 text-success border border-success/30{% elif score >= 45 %}badge-warning/20 text-warning border border-warning/30{% else %}badge-neutral/20 text-base-content/60 border border-base-content/10{% endif %}"
+                  title="مؤشر صحة العميل واكتمال الملف ({{ score }}%)">
+                {{ score }}%
+            </span>
+            {% if chealth.code != 'standard' %}
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold {{ chealth.badge_class }}" title="{{ chealth.description }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ chealth.dot_class }}"></span>
+                    {{ chealth.label }}
+                </span>
+            {% endif %}
+        </div>
+    </td>
+
+    <!-- 5. الصفقات والقيمة المالية (Deals & Pipeline Value) -->
+    <td class="py-3 px-4 whitespace-nowrap font-mono">
+        {% set deals_list = contact.active_deals %}
+        {% if deals_list and deals_list|length > 0 %}
+            <div class="flex items-center gap-1.5">
+                <span class="badge badge-sm badge-success/15 text-success font-bold font-mono">
+                    {{ "{:,.0f}".format(contact.total_deals_value) }} {{ deals_list[0].currency }}
+                </span>
+                <span class="text-[11px] text-base-content/50 font-normal">({{ deals_list|length }})</span>
+            </div>
+        {% else %}
+            <span class="text-xs text-base-content/40">—</span>
+        {% endif %}
+    </td>
+
+    <!-- 6. أزرار الإجراءات السريعة (تعديل، حذف ناعم / استرجاع) -->
+    <td class="py-3 px-4 text-center w-24">
+        <div class="flex items-center justify-end gap-1">
+            <!-- رابط الملف الشخصي الكامل 360° -->
+            <a href="/contacts/{{ contact.id }}"
+               class="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-primary hover:bg-primary/10"
+               title="{{ _('view_details') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+            </a>
+
+            <!-- زر المعاينة السريعة في الدرج (Slide Drawer) -->
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-primary hover:bg-primary/10"
+                    title="{{ _('quick_preview_drawer') }}"
+                    hx-get="/contacts/{{ contact.id }}/drawer"
+                    hx-target="#drawer-content"
+                    hx-swap="innerHTML"
+                    onclick="contact_drawer.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+            </button>
+
+            {% if not current_user or current_user.role.value != 'viewer' %}
+                {% if not contact.is_deleted %}
+                    <!-- زر التعديل: يفتح الـ Modal عبر HTMX -->
+                    <button type="button"
+                            class="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-primary hover:bg-primary/10"
+                            title="{{ _('edit_contact') }}"
+                            hx-get="/contacts/{{ contact.id }}/edit"
+                            hx-target="#contact-modal-body"
+                            onclick="contact_modal.showModal()">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    </button>
+
+                    <!-- زر الحذف الناعم: يفتح نافذة التأكيد الأنيقة بدلاً من تنبيه المتصفح المزعج -->
+                    <button type="button"
+                            class="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-error hover:bg-error/10"
+                            title="{{ _('move_to_trash') }}"
+                            onclick="openDeleteModal('{{ contact.id }}', '{{ contact.name|escape }}')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                {% else %}
+                    <!-- زر الاسترجاع للعميل المحذوف -->
+                    <button type="button"
+                            class="btn btn-ghost btn-xs text-success hover:bg-success/10 gap-1 font-medium"
+                            title="{{ _('restore_from_trash') }}"
+                            hx-post="/contacts/{{ contact.id }}/restore?from_trash=true"
+                            hx-target="#contact-row-{{ contact.id }}"
+                            hx-disabled-elt="this"
+                            hx-swap="outerHTML swap:300ms">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        {{ _('btn_restore') }}
+                    </button>
+
+                    {% if current_user and current_user.role.value == 'root' %}
+                        <!-- زر الحذف النهائي بلا رجعة (حصري لـ ROOT فقط) -->
+                        <button type="button"
+                                class="btn btn-ghost btn-xs text-error hover:bg-error/10 gap-1 font-medium"
+                                title="{{ _('permanent_delete') }}"
+                                onclick="openPermanentDeleteModal('{{ contact.id }}', '{{ contact.name|escape }}')">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            {{ _('btn_purge') }}
+                        </button>
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+        </div>
+    </td>
+</tr>

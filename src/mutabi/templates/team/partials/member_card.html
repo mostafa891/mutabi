@@ -1,0 +1,158 @@
+{% from "macros/avatar.html" import render_avatar %}
+{% set u = item.user %}
+{% set role_info = role_metadata.get(u.role) or role_metadata.get(u.role.value if hasattr(u.role, 'value') else u.role) or {"label": (u.role.value if hasattr(u.role, 'value') else u.role), "badge_class": "badge-neutral"} %}
+
+
+<div id="member-card-{{ u.id }}" class="card bg-base-100 rounded-3xl border border-base-content/10 shadow-xs hover:shadow-md hover:border-primary/30 transition-all p-4 sm:p-5 flex flex-col justify-between space-y-4 {% if not u.is_active %}opacity-60 bg-base-200/40{% endif %}">
+    <!-- رأس البطاقة: الصورة، الاسم، البريد، وشارة الدور -->
+    <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 cursor-pointer group"
+             hx-get="/team/{{ u.id }}/detail"
+             hx-target="#team-modal-body"
+             hx-swap="innerHTML"
+             onclick="team_modal.showModal()"
+             title="{{ _('view_details') }}">
+            {{ render_avatar(u, size='lg') }}
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h3 class="font-extrabold text-sm sm:text-base text-base-content tracking-tight truncate group-hover:text-primary transition-colors">
+                        {{ u.full_name or u.email.split('@')[0] }}
+                    </h3>
+                    {% if u.id == current_user.id %}
+                    <span class="badge badge-xs badge-outline badge-primary font-bold shrink-0">{{ _('badge_you') }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-xs text-base-content/50 font-mono truncate" dir="ltr">
+                    {{ u.email }}
+                </div>
+            </div>
+        </div>
+
+        <span class="badge {{ role_info.badge_class }} badge-sm font-bold shrink-0">
+            {{ role_info.label }}
+        </span>
+    </div>
+
+    <!-- مؤشرات عبء العمل وشريط السعة الاستيعابية (Workload Capacity) -->
+    {% set total_tasks = item.total_tasks if item.total_tasks is defined else (item.deals_count + item.tickets_count) %}
+    {% set workload_lvl = item.workload_level if item.workload_level is defined else ('high' if total_tasks > 15 else ('medium' if total_tasks > 7 else 'low')) %}
+    <div class="p-3 bg-base-200/40 rounded-2xl border border-base-content/5 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+            <span class="text-base-content/60 font-medium">{{ _('occupancy_level') }}:</span>
+            <span class="font-bold font-mono text-[11px] {% if workload_lvl == 'high' %}text-error{% elif workload_lvl == 'medium' %}text-warning{% else %}text-success{% endif %}">
+                {% if workload_lvl == 'high' %}{{ _('occupancy_full') }} ({{ total_tasks }}){% elif workload_lvl == 'medium' %}{{ _('occupancy_balanced') }} ({{ total_tasks }}){% else %}{{ _('occupancy_available') }} ({{ total_tasks }}){% endif %}
+            </span>
+        </div>
+
+        <div class="w-full bg-base-300 h-2 rounded-full overflow-hidden">
+            {% set bar_pct = [total_tasks * 5, 100] | min %}
+            <div class="h-full rounded-full transition-all duration-300 {% if workload_lvl == 'high' %}bg-error{% elif workload_lvl == 'medium' %}bg-warning{% else %}bg-success{% endif %}" {{ ('style="width: ' ~ (bar_pct|string) ~ '%;"') | safe }}></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 pt-1 text-center">
+            <div class="bg-base-100/70 p-1.5 rounded-xl border border-base-content/5">
+                <span class="text-[10px] text-base-content/50 block">{{ _('nav_pipeline') }}</span>
+                <span class="font-mono font-bold text-xs text-secondary">{{ item.deals_count }}</span>
+            </div>
+            <div class="bg-base-100/70 p-1.5 rounded-xl border border-base-content/5">
+                <span class="text-[10px] text-base-content/50 block">{{ _('nav_tickets') }}</span>
+                <span class="font-mono font-bold text-xs text-warning">{{ item.tickets_count }}</span>
+            </div>
+            <div class="bg-base-100/70 p-1.5 rounded-xl border border-base-content/5">
+                <span class="text-[10px] text-base-content/50 block">{{ _('nav_contacts') }}</span>
+                <span class="font-mono font-bold text-xs text-primary">{{ item.contacts_count }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- تاريخ الانضمام -->
+    <div class="flex items-center justify-between text-[11px] text-base-content/50 px-0.5">
+        <span>{{ _('col_joined') }}:</span>
+        <span class="font-mono font-medium" dir="ltr">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '' }}</span>
+    </div>
+
+    <!-- أسفل البطاقة: زر التبديل وأزرار الإجراءات -->
+    <!-- أزرار الإجراءات وحالة الحساب مع حماية الجذر -->
+    <div class="flex items-center justify-between pt-3 border-t border-base-content/5 gap-2">
+        <div class="flex items-center">
+            {% if u.role == 'root' or u.id == 1 %}
+            <span class="badge badge-error badge-outline badge-sm font-mono font-bold gap-1 shrink-0" title="حساب الجذر محمي ولا يمكن تعطيله">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>ROOT</span>
+            </span>
+            {% elif u.id == current_user.id %}
+            <span class="badge badge-success badge-sm font-bold gap-1 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                <span>{{ _('status_active') }}</span>
+            </span>
+            {% elif u.role == 'admin' and current_user.role != 'root' %}
+            <span class="badge badge-ghost badge-sm font-medium gap-1 shrink-0 opacity-80" title="عزل مدراء النظام حصري لحساب الجذر (Root)">
+                <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                <span>{{ _('status_active') }}</span>
+            </span>
+            {% else %}
+            <button type="button"
+                    class="btn btn-xs rounded-xl font-medium gap-1.5 px-3 border transition-all shrink-0 {% if u.is_active %}bg-success/15 hover:bg-error/15 text-success hover:text-error border-success/30 hover:border-error/30{% else %}bg-base-200 hover:bg-success/15 text-base-content/60 hover:text-success border-base-300 hover:border-success/30{% endif %}"
+                    data-user-id="{{ u.id }}"
+                    data-user-name="{{ u.full_name|escape }}"
+                    data-is-active="{{ 'true' if u.is_active else 'false' }}"
+                    data-deals-count="{{ item.active_deals_count if item.active_deals_count is defined else item.deals_count }}"
+                    data-deals-value="{{ item.deals_value if item.deals_value is defined else 0 }}"
+                    data-tickets-count="{{ item.tickets_count }}"
+                    onclick="promptToggleMemberStatus(this.dataset.userId, this.dataset.userName, this.dataset.isActive === 'true', 'cards', Number(this.dataset.dealsCount || 0), Number(this.dataset.dealsValue || 0), Number(this.dataset.ticketsCount || 0))"
+                    title="{{ _('title_toggle_status') }}">
+                <span class="w-1.5 h-1.5 rounded-full {% if u.is_active %}bg-success{% else %}bg-base-content/40{% endif %}"></span>
+                <span>{% if u.is_active %}{{ _('status_active') }}{% else %}{{ _('status_inactive') }}{% endif %}</span>
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-primary hover:bg-primary/10 transition-colors"
+                    hx-get="/team/{{ u.id }}/detail"
+                    hx-target="#team-modal-body"
+                    hx-swap="innerHTML"
+                    onclick="team_modal.showModal()"
+                    title="{{ _('view_details') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+            </button>
+            {% if (u.role == 'root' or u.id == 1) and current_user.role != 'root' and current_user.id != u.id %}
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/30 cursor-not-allowed"
+                    disabled
+                    title="حساب الجذر محمي ولا يمكن تعديله إلا من المالك نفسه">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-error/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </button>
+            {% elif u.role == 'admin' and current_user.role != 'root' and current_user.id != u.id %}
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/30 cursor-not-allowed"
+                    disabled
+                    title="تعديل صلاحيات مدراء النظام محصور بحساب الجذر (Root)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-warning/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </button>
+            {% else %}
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-base-content hover:bg-base-200 transition-colors"
+                    hx-get="/team/{{ u.id }}/edit"
+                    hx-target="#team-modal-body"
+                    hx-swap="innerHTML"
+                    onclick="team_modal.showModal()"
+                    title="{{ _('edit_member') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</div>

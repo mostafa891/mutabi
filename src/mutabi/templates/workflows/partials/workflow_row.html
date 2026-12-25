@@ -1,0 +1,118 @@
+<tr id="workflow-row-{{ workflow.id }}" class="hover:bg-base-200/40 transition-colors border-b border-base-content/5 text-xs sm:text-sm">
+    <!-- 1. اسم ووصف المسار -->
+    <td class="py-3.5 px-4">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 {% if workflow.is_active %}bg-primary/10 text-primary{% else %}bg-base-200 text-base-content/40{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+            </div>
+            <div>
+                <a href="/workflows/{{ workflow.id }}/builder" class="font-bold text-base-content hover:text-primary transition-colors block">
+                    {{ workflow.name }}
+                </a>
+                {% if workflow.description %}
+                <span class="text-xs text-base-content/50 line-clamp-1 max-w-xs">{{ workflow.description }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </td>
+
+    <!-- 2. نوع المشغل -->
+    <td class="py-3.5 px-4">
+        {% set meta = trigger_metadata.get(workflow.trigger_type, {}) %}
+        <span class="badge {{ meta.badge_class or 'badge-ghost' }} badge-sm font-medium gap-1">
+            {{ meta.label or workflow.trigger_type.value }}
+        </span>
+    </td>
+
+    <!-- 3. عدد العقد والخطوات -->
+    <td class="py-3.5 px-4 font-mono text-center">
+        {% set nodes = workflow.workflow_graph.get('nodes', []) %}
+        <span class="badge badge-ghost badge-sm font-bold">{{ _('workflow_nodes_count', count=nodes|length) }}</span>
+    </td>
+
+    <!-- 4. حالة التفعيل (مفتاح تبديل مباشر) -->
+    <td class="py-3.5 px-4 text-center">
+        {% if not workflow.is_deleted %}
+        <button type="button"
+                class="badge badge-sm cursor-pointer transition-all gap-1 {% if workflow.is_active %}badge-success text-success-content font-bold shadow-xs{% else %}badge-ghost text-base-content/50{% endif %}"
+                hx-patch="/workflows/{{ workflow.id }}/toggle"
+                hx-target="#workflow-row-{{ workflow.id }}"
+                hx-disabled-elt="this"
+                hx-swap="outerHTML"
+                title="{{ _('title_toggle_status') }}">
+            <span class="w-1.5 h-1.5 rounded-full {% if workflow.is_active %}bg-success-content animate-pulse{% else %}bg-base-content/30{% endif %}"></span>
+            <span>{% if workflow.is_active %}{{ _('status_active') }}{% else %}{{ _('status_inactive') }}{% endif %}</span>
+        </button>
+        {% else %}
+        <span class="badge badge-error badge-sm badge-outline">{{ _('in_trash') }}</span>
+        {% endif %}
+    </td>
+
+    <!-- 5. تاريخ الإنشاء -->
+    <td class="py-3.5 px-4 text-base-content/60 text-xs font-mono" dir="ltr">
+        {{ workflow.created_at.strftime('%Y-%m-%d %H:%M') if workflow.created_at else '-' }}
+    </td>
+
+    <!-- 6. الإجراءات -->
+    <td class="py-3.5 px-4 text-center">
+        <div class="flex items-center justify-center gap-1.5">
+            {% if not workflow.is_deleted %}
+            <!-- محرر الرسم التفاعلي (Visual Canvas Builder) -->
+            <a href="/workflows/{{ workflow.id }}/builder"
+               class="btn btn-primary btn-xs rounded-lg gap-1 font-bold shadow-xs hover:shadow-primary/20"
+               title="{{ _('workflow_builder_title') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z" />
+                </svg>
+                <span>{{ _('workflow_builder_btn') }}</span>
+            </a>
+
+            <!-- تشغيل تجريبي لحظي -->
+            <button type="button"
+                    data-test="test-run-workflow-btn"
+                    class="btn btn-ghost btn-xs rounded-lg text-primary hover:bg-primary/10 gap-1"
+                    hx-post="/workflows/{{ workflow.id }}/test-run"
+                    hx-target="#workflow-run-modal-body"
+                    hx-disabled-elt="this"
+                    onclick="workflow_run_modal.showModal()"
+                    title="{{ _('workflow_test_btn') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>{{ _('workflow_test_btn') }}</span>
+            </button>
+
+            <!-- حذف إلى السلة -->
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-square text-error hover:bg-error/10"
+                    data-workflow-id="{{ workflow.id }}"
+                    data-workflow-name="{{ workflow.name }}"
+                    onclick="promptDeleteWorkflow(this.dataset.workflowId, this.dataset.workflowName)"
+                    title="{{ _('delete') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </button>
+            {% else %}
+            <!-- استرجاع من السلة -->
+            <button type="button"
+                    class="btn btn-ghost btn-xs text-success hover:bg-success/10 gap-1"
+                    hx-post="/workflows/{{ workflow.id }}/restore"
+                    hx-disabled-elt="this"
+                    title="{{ _('workflow_restore_btn') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>{{ _('workflow_restore_btn') }}</span>
+            </button>
+            {% endif %}
+        </div>
+    </td>
+</tr>
+{% if workflows is not defined and total_active is defined and request.headers.get("HX-Request") %}
+<span id="workflows-active-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono tabular-nums shrink-0">{{ total_active }}</span>
+<span id="workflow-kpi-active" hx-swap-oob="true" class="text-2xl sm:text-3xl font-extrabold text-success font-mono">{{ total_active }}</span>
+{% endif %}

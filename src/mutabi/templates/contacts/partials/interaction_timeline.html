@@ -1,0 +1,85 @@
+<div id="interaction-timeline-container" class="bg-base-100 p-6 rounded-3xl border border-base-content/10 shadow-sm space-y-6">
+    <!-- ترويسة الخط الزمني -->
+    <div class="flex items-center justify-between border-b border-base-content/10 pb-4">
+        <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h3 class="font-bold text-base text-base-content">الخط الزمني وسجل الأنشطة (Activity Timeline)</h3>
+            <span id="interactions-count" class="badge badge-primary badge-sm font-mono font-bold">
+                {{ interactions | length }}
+            </span>
+        </div>
+        <span class="text-xs text-base-content/50 hidden sm:inline">سجل الأنشطة والمحادثات</span>
+    </div>
+
+    <!-- نموذج تسجيل النشاط السريع -->
+    {% include "contacts/partials/interaction_form.html" %}
+
+    <!-- قائمة أحداث التايم لاين -->
+    <div class="space-y-2 pt-2">
+        <ul id="timeline-items-list" class="timeline timeline-vertical timeline-compact">
+            <!-- التفاعلات المسجلة (الأحدث أولاً) -->
+            {% for interaction in interactions %}
+                {% include "contacts/partials/interaction_item.html" %}
+            {% endfor %}
+
+            <!-- حدث الأساس: تسجيل العميل في النظام -->
+            <li class="timeline-item">
+                <hr class="bg-base-content/10" />
+                <div class="timeline-middle text-primary">
+                    <div class="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shadow-xs">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="timeline-end timeline-box bg-base-200/40 border border-base-content/10 rounded-2xl p-3.5 w-full">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-xs text-base-content">إضافة العميل إلى النظام</span>
+                        <span class="text-[11px] text-base-content/50 font-mono" dir="ltr">
+                            {{ contact.created_at.strftime('%Y-%m-%d %H:%M') if contact.created_at else '' }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-base-content/70 mt-1">
+                        تم تسجيل جهة الاتصال في النظام عبر المصدر (<span class="font-semibold">{{ contact.source.value if contact.source else 'manual' }}</span>).
+                    </p>
+                </div>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- نافذة تأكيد حذف النشاط (DaisyUI Modal) -->
+<dialog id="delete_interaction_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md">
+        <div class="flex items-center gap-4 mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-base-content">حذف سجل النشاط</h3>
+                <p class="text-xs text-base-content/60 mt-0.5">إزالة هذا التفاعل من الخط الزمني للعميل</p>
+            </div>
+        </div>
+
+        <p class="text-sm text-base-content/80 mb-6">
+            هل أنت متأكد من حذف هذا النشاط من سجل العميل؟
+        </p>
+
+        <div class="modal-action flex justify-end gap-2">
+            <button type="button" class="btn btn-ghost rounded-xl" onclick="delete_interaction_modal.close()">إلغاء</button>
+            <button type="button" id="confirm-delete-interaction-btn" class="btn btn-error text-white rounded-xl gap-2 shadow-lg shadow-error/20" onclick="confirmDeleteInteraction()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                تأكيد الحذف
+            </button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>إغلاق</button>
+    </form>
+</dialog>

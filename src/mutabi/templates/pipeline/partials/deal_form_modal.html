@@ -1,0 +1,190 @@
+<!-- نافذة منبثقة لإضافة صفقة بيعية جديدة (New Deal Modal) -->
+<div class="modal-box max-w-lg p-0 bg-base-100 rounded-3xl shadow-2xl border border-base-content/10 max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="p-6 pb-4 border-b border-base-content/10 shrink-0 relative">
+        <button type="button"
+                class="btn btn-sm btn-circle btn-ghost absolute end-4 top-4 text-base-content/50 hover:text-base-content"
+                onclick="deal_modal.close()"
+                title="إغلاق">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-success/15 text-success flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-base text-base-content">إضافة صفقة بيعية جديدة</h3>
+                <p class="text-xs text-base-content/60">تسجيل فرصة بيع وتحديد قيمتها المالية ومرحلتها</p>
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-error text-xs py-2.5 px-3 rounded-xl mt-3 text-white">
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <form hx-post="/pipeline/deals"
+          hx-target="#kanban-board-container"
+          hx-swap="innerHTML"
+          hx-disabled-elt="find button[type='submit']"
+          class="flex flex-col flex-1 overflow-hidden">
+
+        <div class="p-6 overflow-y-auto flex-1 space-y-3.5">
+
+        <!-- عنوان الصفقة -->
+        <div class="form-control">
+            <label class="label py-1">
+                <span class="label-text text-xs font-bold text-base-content/80">عنوان الصفقة أو موضوعها <span class="text-error">*</span></span>
+            </label>
+            <input type="text"
+                   name="title"
+                   required
+                   placeholder="مثال: اشتراك سنوي - باقة الشركات"
+                   class="input input-sm input-bordered rounded-xl text-xs focus:input-primary" />
+        </div>
+
+        <!-- القيمة المالية والعملة -->
+        <div class="grid grid-cols-3 gap-2">
+            <div class="form-control col-span-2">
+                <label class="label py-1">
+                    <span class="label-text text-xs font-bold text-base-content/80">القيمة المالية <span class="text-error">*</span></span>
+                </label>
+                <input type="number"
+                       name="value"
+                       step="0.01"
+                       min="0"
+                       required
+                       placeholder="0.00"
+                       class="input input-sm input-bordered rounded-xl text-xs font-mono focus:input-primary w-full" />
+            </div>
+            <div class="form-control col-span-1">
+                <label class="label py-1">
+                    <span class="label-text text-xs font-bold text-base-content/80">العملة</span>
+                </label>
+                <input type="text"
+                       name="currency"
+                       list="currency-suggestions"
+                       maxlength="3"
+                       value="{{ default_currency or 'USD' }}"
+                       placeholder="USD"
+                       class="input input-sm input-bordered rounded-xl text-xs font-mono uppercase focus:input-primary w-full" />
+                <datalist id="currency-suggestions">
+                    {% for c in popular_currencies %}
+                    <option value="{{ c }}">{{ c }}</option>
+                    {% endfor %}
+                </datalist>
+            </div>
+        </div>
+
+        <!-- اختيار العميل المرتبط -->
+        <div class="form-control">
+            <label class="label py-1">
+                <span class="label-text text-xs font-bold text-base-content/80">العميل المرتبط بالصفقة <span class="text-error">*</span></span>
+            </label>
+            <select name="contact_id" required class="select select-sm select-bordered rounded-xl text-xs focus:select-primary">
+                <option value="" disabled {% if not selected_contact_id %}selected{% endif %}>اختر العميل...</option>
+                {% for contact in contacts %}
+                <option value="{{ contact.id }}" {% if selected_contact_id and selected_contact_id|string == contact.id|string %}selected{% endif %}>
+                    {{ contact.name }} {% if contact.phone %}(<bdi dir="ltr">{{ contact.phone }}</bdi>){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- المرحلة البيعية والاحتمالية -->
+        <div class="grid grid-cols-2 gap-2">
+            <div class="form-control">
+                <label class="label py-1">
+                    <span class="label-text text-xs font-bold text-base-content/80">المرحلة المبدئية</span>
+                </label>
+                <select name="stage" class="select select-sm select-bordered rounded-xl text-xs focus:select-primary">
+                    {% for st in stages %}
+                    <option value="{{ st.value }}">{{ stage_meta[st].title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-control">
+                <label class="label py-1">
+                    <span class="label-text text-xs font-bold text-base-content/80">الاحتمالية التقديرية (%)</span>
+                </label>
+                <input type="number"
+                       name="probability"
+                       min="0"
+                       max="100"
+                       value="50"
+                       placeholder="50"
+                       class="input input-sm input-bordered rounded-xl text-xs font-mono focus:input-primary w-full" />
+            </div>
+        </div>
+
+        <!-- تاريخ الإغلاق وموعد الإجراء القادم -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="form-control">
+                <label class="label py-1">
+                    <span class="label-text text-xs font-bold text-base-content/80">تاريخ الإغلاق المتوقع</span>
+                </label>
+                <input type="date"
+                       name="expected_close_date"
+                       class="input input-sm input-bordered rounded-xl text-xs font-mono focus:input-primary w-full" />
+            </div>
+
+            <div class="form-control">
+                <label class="label py-1">
+                    <span class="label-text text-xs font-bold text-base-content/80">موعد الإجراء القادم</span>
+                </label>
+                <input type="datetime-local"
+                       name="next_action_at"
+                       class="input input-sm input-bordered rounded-xl text-xs font-mono focus:input-primary w-full" />
+            </div>
+        </div>
+
+        <!-- ملاحظات الصفقة -->
+        <div class="form-control">
+            <label class="label py-1">
+                <span class="label-text text-xs font-medium text-base-content/70">ملاحظات واهتمامات العميل</span>
+            </label>
+            <textarea name="notes"
+                      rows="2"
+                      placeholder="أي تفاصيل خاصة بالخصم أو موعد الإغلاق..."
+                      class="textarea textarea-bordered rounded-xl text-xs focus:textarea-primary"></textarea>
+        </div>
+
+        <!-- حقول مخصصة إضافية للصفقة -->
+        <div class="form-control p-3 bg-base-200/40 rounded-2xl border border-base-content/10 space-y-2">
+            <div class="flex items-center justify-between pb-1.5 border-b border-base-content/10">
+                <span class="label-text font-bold text-xs text-base-content flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    حقول مخصصة للصفقة
+                </span>
+                <button type="button"
+                        class="btn btn-xs btn-outline btn-primary rounded-lg gap-1 text-[11px]"
+                        onclick="addDealCustomFieldRow()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    إضافة حقل
+                </button>
+            </div>
+            <div id="deal-custom-fields-container" class="space-y-1.5"></div>
+        </div>
+        </div>
+
+        <div class="modal-action m-0 p-4 px-6 border-t border-base-content/10 bg-base-100 shrink-0 flex items-center justify-end gap-2">
+            <button type="button" class="btn btn-ghost btn-sm rounded-xl text-xs" onclick="deal_modal.close()">إلغاء</button>
+            <button type="submit"
+                    hx-disabled-elt="this"
+                    class="btn btn-primary btn-sm rounded-xl text-xs px-4 shadow-md shadow-primary/20">
+                حفظ الصفقة
+            </button>
+        </div>
+    </form>
+</div>

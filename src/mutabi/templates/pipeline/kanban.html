@@ -1,0 +1,469 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('pipeline_title') }} — {{ _('app_name') }}{% endblock %}
+
+{% block main_class %}flex-1 min-h-0 w-full max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-3 pb-3 flex flex-col {% if view_type == 'table' or view_deleted %}min-h-[calc(100vh-4.25rem)] pb-12{% else %}kanban-viewport-shell lg:h-[calc(100vh-4.25rem)] lg:max-h-[calc(100vh-4.25rem)] lg:overflow-hidden{% endif %}{% endblock %}
+
+{% block content %}
+{% set _is_en = (locale == 'en') if (locale is defined and locale) else (get_locale() == 'en' if get_locale is defined else false) %}
+<div class="flex-1 min-h-0 min-w-0 max-w-full flex flex-col {% if view_type != 'table' and not view_deleted %}lg:overflow-hidden{% endif %} space-y-2.5">
+    <!-- 1. رأس الصفحة: العنوان، إجمالي قيمة الصفقات، وأزرار الإجراءات السريعة (shrink-0) -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="badge badge-primary badge-outline badge-sm font-semibold">{{ _('pipeline_subtitle') }}</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content">
+                    {{ _('pipeline_title') }}
+                </h1>
+                <div id="pipeline-header-badges" class="flex items-center flex-wrap gap-2">
+                    <span class="badge badge-primary badge-sm font-bold gap-1 whitespace-nowrap" id="pipeline-total-deals">
+                        <bdi dir="ltr" class="font-mono tabular-nums">{{ total_active }}</bdi> {{ _('deals_word') }}
+                    </span>
+                    <span class="badge badge-success/20 text-success border border-success/30 badge-sm font-bold gap-1 whitespace-nowrap" id="pipeline-total-value">
+                        <bdi dir="ltr" class="font-mono tabular-nums">{{ "{:,.0f}".format(total_value) }}</bdi> {% if is_multi_currency %}{{ '(Multi-currency)' if _is_en else '(عملات متعددة)' }}{% else %}<bdi dir="ltr" class="font-mono">SAR</bdi>{% endif %}
+                    </span>
+                </div>
+            </div>
+            <p class="text-xs sm:text-sm text-base-content/60 mt-1">
+                {{ _('pipeline_desc') }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            <!-- زر طابور المهام الموجهة (Rule 2: Sales Workqueue Mode) -->
+            <a href="/pipeline/workqueue"
+               class="btn btn-outline btn-primary btn-sm rounded-xl gap-2 font-bold text-xs shadow-xs hover:shadow-md transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+                <span>{{ 'Guided Workqueue' if _is_en else 'طابور المهام الموجهة' }}</span>
+            </a>
+
+            <!-- زر تحديث اللوحة التفاعلي مع حفظ كامل حالة الفلاتر والبحث والترتيب -->
+            <button type="button"
+                    id="btn-refresh-pipeline"
+                    class="btn btn-ghost btn-sm rounded-xl gap-2 border border-base-content/10 bg-base-100 hover:bg-base-200 transition-all text-xs"
+                    hx-get="/pipeline"
+                    hx-target="#kanban-board-container"
+                    hx-include="#deals-view-deleted-input, #deals-view-type-input, #deals-search-input, #pipeline-stage-filter, #deals-rotting-only-input, #deals-sort-by-select, #deals-sort-order-input"
+                    hx-swap="innerHTML"
+                    hx-indicator="#refresh-spinner"
+                    title="{{ _('btn_refresh') }}">
+                <!-- أيقونة الدوران أثناء التحميل -->
+                <svg id="refresh-spinner" class="w-4 h-4 htmx-indicator animate-spin text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <!-- الأيقونة الثابتة -->
+                <svg class="w-4 h-4 htmx-not-request" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>{{ _('btn_refresh') }}</span>
+            </button>
+
+            <!-- زر الاستخراج الذكي بالذكاء الاصطناعي متعدد الوسائط -->
+            <button type="button"
+                    id="ai-extract-btn"
+                    class="btn btn-outline btn-secondary btn-sm rounded-xl gap-2 shadow-xs hover:border-secondary transition-all font-semibold text-xs"
+                    hx-get="/ai/extract/modal"
+                    hx-target="#ai-modal-body"
+                    onclick="ai_extract_modal.showModal()"
+                    title="{{ 'Smart AI extraction for contact & deal' if _is_en else 'استخراج عميل وصفقة ذكياً بالذكاء الاصطناعي' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>{{ 'AI Extract' if _is_en else 'استخراج بالـ AI' }}</span>
+            </button>
+
+            <!-- زر إضافة صفقة جديدة (يفتح نافذة الصفقات) -->
+            <button type="button"
+                    class="btn btn-primary btn-sm rounded-xl gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all text-xs"
+                    hx-get="/pipeline/deals/new"
+                    hx-target="#deal-modal-body"
+                    onclick="deal_modal.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>{{ _('btn_add_deal') }}</span>
+            </button>
+
+            <!-- زر إضافة عميل جديد -->
+            <button type="button"
+                    class="btn btn-ghost btn-sm rounded-xl gap-2 border border-base-content/10 bg-base-100 hover:bg-base-200 transition-all text-xs"
+                    hx-get="/contacts/new?from_pipeline=true"
+                    hx-target="#contact-modal-body"
+                    onclick="contact_modal.showModal()"
+                    title="{{ _('quick_new_contact') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+                <span>{{ _('quick_new_contact') }}</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. شريط التبويبات والأدوات (Tabs, View Switcher & Search) (shrink-0) -->
+    <div class="bg-base-100 p-2.5 sm:p-3 rounded-2xl border border-base-content/10 shadow-xs flex flex-col gap-2.5 shrink-0">
+        <!-- صف التبويبات وطريقة العرض -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 flex-wrap border-b border-base-content/10 pb-3">
+            <!-- تبويبات النشطة وسلة المحذوفات -->
+            <div class="tabs tabs-boxed bg-base-200/60 p-1 rounded-xl inline-flex flex-wrap sm:flex-nowrap w-full sm:w-auto gap-1">
+                <button type="button"
+                        id="tab-active-deals"
+                        class="tab tab-sm sm:tab-md flex-1 sm:flex-initial h-auto min-h-8 py-1.5 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 rounded-lg whitespace-nowrap flex-nowrap text-xs sm:text-sm {% if not view_deleted %}tab-active font-bold text-primary-content bg-primary{% else %}text-base-content/70 hover:text-base-content{% endif %}"
+                        hx-get="/pipeline?view_deleted=false"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-view-type-input, #deals-search-input, #pipeline-stage-filter"
+                        hx-swap="innerHTML"
+                        onclick="setPipelineTabActive(false)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                    </svg>
+                    <span>{{ _('tab_active_deals') }}</span>
+                    <span id="pipeline-active-badge" class="badge badge-sm {% if not view_deleted %}badge-neutral{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ total_active }}</span>
+                </button>
+                <button type="button"
+                        id="tab-trash-deals"
+                        class="tab tab-sm sm:tab-md flex-1 sm:flex-initial h-auto min-h-8 py-1.5 px-2.5 sm:px-3.5 gap-1.5 sm:gap-2 rounded-lg whitespace-nowrap flex-nowrap text-xs sm:text-sm {% if view_deleted %}tab-active font-bold text-white bg-error{% else %}text-base-content/70 hover:text-base-content{% endif %}"
+                        hx-get="/pipeline?view_deleted=true&view_type=table"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-search-input, #pipeline-stage-filter"
+                        hx-swap="innerHTML"
+                        onclick="setPipelineTabActive(true)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span>{{ _('tab_trash_deals') }}</span>
+                    <span id="pipeline-trash-badge" class="badge badge-sm {% if view_deleted %}badge-neutral text-white{% else %}badge-ghost{% endif %} font-mono tabular-nums shrink-0">{{ trash_count }}</span>
+                </button>
+            </div>
+
+            <!-- أزرار التبديل بين طريقة العرض: لوحة كانبان أو جدول صفقات -->
+            <div class="flex items-center gap-2 self-end sm:self-auto">
+                <span class="text-xs text-base-content/60 hidden sm:inline">{{ _('label_view_type') }}</span>
+                <div class="join border border-base-content/10 rounded-xl overflow-hidden bg-base-200/50 p-0.5">
+                    <button type="button"
+                            id="view-kanban-btn"
+                            class="join-item btn btn-xs sm:btn-sm gap-1.5 {% if view_type != 'table' and not view_deleted %}btn-active btn-neutral{% else %}btn-ghost text-base-content/60{% endif %}"
+                            title="{{ _('view_kanban') }}"
+                            onclick="switchPipelineView('kanban')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                        </svg>
+                        <span class="hidden md:inline text-xs">{{ _('view_kanban') }}</span>
+                    </button>
+                    <button type="button"
+                            id="view-table-btn"
+                            class="join-item btn btn-xs sm:btn-sm gap-1.5 {% if view_type == 'table' or view_deleted %}btn-active btn-neutral{% else %}btn-ghost text-base-content/60{% endif %}"
+                            title="{{ _('view_table') }}"
+                            onclick="switchPipelineView('table')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        <span class="hidden md:inline text-xs">{{ _('view_table') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- حقول خفية لتمرير الحالة عبر الطلبات -->
+            <input type="hidden" id="deals-view-deleted-input" name="view_deleted" value="{{ 'true' if view_deleted else 'false' }}">
+            <input type="hidden" id="deals-view-type-input" name="view_type" value="{{ view_type or 'kanban' }}">
+            <input type="hidden" id="deals-rotting-only-input" name="rotting_only" value="{{ 'true' if rotting_only else 'false' }}">
+            <input type="hidden" id="deals-sort-order-input" name="sort_order" value="{{ sort_order or 'desc' }}">
+        </div>
+
+        <!-- صف البحث والفلترة: متاح وموحد في لوحة الكانبان وعرض الجدول وسلة المحذوفات -->
+        <div id="deals-search-filter-row" class="flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center justify-between">
+            <div class="relative flex-1 min-w-[200px] lg:max-w-md">
+                <span class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none text-base-content/40">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </span>
+                <input type="search"
+                       name="search"
+                       id="deals-search-input"
+                       value="{{ search or '' }}"
+                       placeholder="{{ _('search_deals_placeholder') }}"
+                       class="input input-sm input-bordered w-full ps-9 pe-4 rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary transition-all"
+                       hx-get="/pipeline"
+                       hx-target="#kanban-board-container"
+                       hx-include="#pipeline-stage-filter, #deals-rotting-only-input, #deals-sort-by-select, #deals-sort-order-input, #deals-view-deleted-input, #deals-view-type-input"
+                       hx-trigger="input changed delay:300ms, search" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 justify-end">
+                <!-- زر فلترة الصفقات الراكدة -->
+                <button type="button"
+                        id="btn-filter-rotting"
+                        class="btn btn-sm rounded-xl text-xs gap-1.5 transition-all {% if rotting_only %}btn-warning text-warning-content font-bold shadow-sm{% else %}btn-ghost border border-base-300 text-base-content/80 hover:bg-base-200{% endif %}"
+                        hx-get="/pipeline?rotting_only={{ 'false' if rotting_only else 'true' }}"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-search-input, #pipeline-stage-filter, #deals-sort-by-select, #deals-sort-order-input, #deals-view-deleted-input, #deals-view-type-input"
+                        title="{{ 'Filter rotting and overdue deals' if _is_en else 'تصفية الصفقات الراكدة والمتأخرة عن المتابعة' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>{{ 'Rotting Deals' if _is_en else 'الصفقات الراكدة' }}</span>
+                    {% if rotting_count and rotting_count > 0 %}
+                    <span id="rotting-count-badge" class="badge badge-xs font-mono {% if rotting_only %}badge-ghost{% else %}badge-warning{% endif %}">{{ rotting_count }}</span>
+                    {% endif %}
+                </button>
+
+                <select name="stage"
+                        id="pipeline-stage-filter"
+                        class="select select-bordered select-sm rounded-xl text-xs bg-base-100 focus:select-primary"
+                        hx-get="/pipeline"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-search-input, #deals-rotting-only-input, #deals-sort-by-select, #deals-sort-order-input, #deals-view-deleted-input, #deals-view-type-input"
+                        hx-trigger="change">
+                    <option value="" {% if not selected_stage %}selected{% endif %}>{{ _('filter_all_stages') }}</option>
+                    {% for st in stages %}
+                    <option value="{{ st.value }}" {% if selected_stage == st.value %}selected{% endif %}>
+                        {{ stage_meta[st].title }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <!-- فرز النتائج -->
+                <select name="sort_by"
+                        id="deals-sort-by-select"
+                        class="select select-bordered select-sm rounded-xl text-xs bg-base-100 focus:select-primary"
+                        hx-get="/pipeline"
+                        hx-target="#kanban-board-container"
+                        hx-include="#deals-search-input, #pipeline-stage-filter, #deals-rotting-only-input, #deals-sort-order-input, #deals-view-deleted-input, #deals-view-type-input"
+                        hx-trigger="change">
+                    <option value="created_at" {% if sort_by == 'created_at' or not sort_by %}selected{% endif %}>{{ _('sort_newest') }}</option>
+                    <option value="rotting" {% if sort_by == 'rotting' %}selected{% endif %}>{{ 'Most Rotting & Overdue' if _is_en else 'الأكثر ركوداً وتأخيراً' }}</option>
+                    <option value="value" {% if sort_by == 'value' %}selected{% endif %}>{{ 'Deal Value' if _is_en else 'القيمة المالية' }}</option>
+                    <option value="probability" {% if sort_by == 'probability' %}selected{% endif %}>{{ 'Win Probability' if _is_en else 'نسبة الفوز' }}</option>
+                    <option value="title" {% if sort_by == 'title' %}selected{% endif %}>{{ 'Deal Name' if _is_en else 'اسم الصفقة' }}</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. حاوية العرض الرئيسية (لوحة الكانبان أو جدول الصفقات) -->
+    <div id="kanban-board-container"
+         class="flex-1 min-h-0 overflow-hidden flex flex-col transition-opacity duration-200"
+         hx-get="/pipeline"
+         hx-trigger="dealSaved from:body, contactSaved from:body, dealRestored from:body, dealPurged from:body"
+         hx-include="#deals-view-deleted-input, #deals-view-type-input, #deals-search-input, #pipeline-stage-filter, #deals-rotting-only-input, #deals-sort-by-select, #deals-sort-order-input"
+         hx-swap="innerHTML">
+        {% if view_type == 'table' or view_deleted %}
+            {% include "pipeline/partials/deals_table.html" %}
+        {% else %}
+            {% include "pipeline/partials/kanban_board.html" %}
+        {% endif %}
+    </div>
+
+    <!-- شريط الإجراءات الجماعية العائم للصفقات (Deals Bulk Actions Floating Bar) -->
+    <div id="deals-bulk-action-bar"
+         class="hidden fixed bottom-20 md:bottom-6 max-w-[calc(100vw-1.5rem)] left-1/2 -translate-x-1/2 z-40 bg-base-100/95 backdrop-blur-xl text-base-content py-2.5 px-5 rounded-2xl shadow-2xl border border-base-300 ring-1 ring-base-content/5 flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+            <span class="text-xs sm:text-sm font-bold text-base-content">
+                {{ _('selected_count', count='<span id="deals-selected-count" class="text-primary font-mono tabular-nums font-extrabold text-base">0</span>') | safe }}
+            </span>
+        </div>
+
+        <div class="h-4 w-px bg-base-300 hidden sm:block"></div>
+
+        <!-- تغيير مرحلة جماعي -->
+        <div class="flex items-center gap-1.5">
+            <select id="deals-bulk-stage-select" class="select select-xs sm:select-sm select-bordered bg-base-200/60 text-base-content text-xs rounded-xl focus:border-primary">
+                <option value="">{{ _('deals_bulk_change_stage') }}</option>
+                {% for st in stages %}
+                <option value="{{ st.value }}">{{ stage_meta[st].title }}</option>
+                {% endfor %}
+            </select>
+            <button type="button"
+                    class="btn btn-xs sm:btn-sm btn-primary rounded-xl text-xs font-bold shadow-xs"
+                    onclick="executeDealsBulkStage()">
+                {{ _('btn_apply') }}
+            </button>
+        </div>
+
+        <div class="h-4 w-px bg-base-300 hidden sm:block"></div>
+
+        <!-- حذف جماعي ناعم -->
+        <button type="button"
+                class="btn btn-xs sm:btn-sm btn-error text-white rounded-xl gap-1.5 text-xs shadow-md shadow-error/20"
+                onclick="executeDealsBulkDelete()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>{{ _('bulk_delete_selected') }}</span>
+        </button>
+
+        <!-- إلغاء التحديد -->
+        <button type="button"
+                class="btn btn-xs sm:btn-sm btn-ghost rounded-xl text-xs text-base-content/70 hover:text-base-content"
+                onclick="clearAllDealsSelections()">
+            {{ _('clear_selection') }}
+        </button>
+    </div>
+
+    <!-- 4. نافذة إضافة صفقة جديدة (Deal Modal) -->
+    <dialog id="deal_modal" class="modal modal-bottom sm:modal-middle">
+        <div id="deal-modal-body" class="contents">
+            <!-- يتم تحميل فورم الصفقة هنا عبر HTMX -->
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 5. نافذة إضافة عميل جديد (Contact Modal) -->
+    <dialog id="contact_modal" class="modal modal-bottom sm:modal-middle">
+        <div id="contact-modal-body" class="contents">
+            <!-- يتم تحميل فورم العميل هنا عبر HTMX -->
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 6. نافذة تأكيد الحذف الحديثة للصفقة (Soft Delete Modal) -->
+    <dialog id="delete_deal_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-base-content">{{ _('confirm_trash_deal_title') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">{{ _('confirm_trash_deal_desc') }}</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-base-content/80 mb-6">
+                {{ _('confirm_trash_deal_prompt') }} <span id="delete-deal-title" class="font-bold text-error"></span>
+            </p>
+
+            <div class="modal-action flex justify-end gap-2">
+                <button type="button" class="btn btn-ghost rounded-xl" onclick="delete_deal_modal.close()">{{ _('btn_cancel') }}</button>
+                <button type="button" id="confirm-delete-deal-btn" class="btn btn-error text-white rounded-xl gap-2 shadow-lg shadow-error/20" onclick="confirmDeleteDeal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {{ _('btn_delete') }}
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 7. نافذة تأكيد الحذف النهائي للصفقة (Permanent Delete Modal) -->
+    <dialog id="permanent_delete_deal_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-error/20 shadow-2xl p-6 max-w-md bg-base-100">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/15 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-error">{{ _('confirm_permanent_delete_deal_title') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">{{ _('confirm_permanent_delete_deal_desc') }}</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-base-content/80 mb-6">
+                {{ _('confirm_permanent_delete_deal_prompt') }} <span id="permanent-delete-deal-title" class="font-bold text-error"></span>
+                <br>
+                <span class="text-xs text-error/80 mt-1 block">{{ _('permanent_delete_warning') }}</span>
+            </p>
+
+            <div class="modal-action flex justify-end gap-2">
+                <button type="button" class="btn btn-ghost rounded-xl" onclick="permanent_delete_deal_modal.close()">{{ _('btn_cancel') }}</button>
+                <button type="button" id="confirm-permanent-delete-deal-btn" class="btn btn-error text-white rounded-xl gap-2 shadow-lg shadow-error/30" onclick="confirmPermanentDeleteDeal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {{ _('btn_confirm_permanent_delete') }}
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 8. نافذة تحديد سبب خسارة الصفقة (Lost Deal Reason Modal) -->
+    <dialog id="lost_deal_reason_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md bg-base-100">
+            <div class="flex items-center gap-3.5 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-base text-base-content">{{ _('lost_deal_title') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">{{ _('lost_deal_prompt') }}</p>
+                </div>
+            </div>
+
+            <!-- أزرار الأسباب السريعة الـ 4 -->
+            <div class="grid grid-cols-2 gap-2 mb-4">
+                <button type="button" class="btn btn-outline btn-sm rounded-xl text-xs gap-1.5 hover:btn-error" onclick="selectLostReason('السعر مرتفع')">
+                    <span>{{ _('lost_reason_price') }}</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-sm rounded-xl text-xs gap-1.5 hover:btn-error" onclick="selectLostReason('ذهب لمنافس')">
+                    <span>{{ _('lost_reason_competitor') }}</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-sm rounded-xl text-xs gap-1.5 hover:btn-error" onclick="selectLostReason('تأجل المشروع')">
+                    <span>{{ _('lost_reason_delayed') }}</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-sm rounded-xl text-xs gap-1.5 hover:btn-error" onclick="selectLostReason('العميل لا يرد')">
+                    <span>{{ _('lost_reason_unresponsive') }}</span>
+                </button>
+            </div>
+
+            <div class="form-control mb-4">
+                <label class="label py-1">
+                    <span class="label-text text-xs text-base-content/70">{{ _('lost_reason_other_label') }}</span>
+                </label>
+                <input type="text" id="custom-lost-reason-input" class="input input-sm input-bordered rounded-xl text-xs bg-base-200/50 focus:bg-base-100" placeholder="{{ _('lost_reason_other_placeholder') }}">
+            </div>
+
+            <div class="modal-action flex justify-end gap-2 pt-2 border-t border-base-content/10">
+                <button type="button" class="btn btn-ghost btn-sm rounded-xl text-xs" onclick="cancelLostReasonModal()">{{ _('btn_cancel') }}</button>
+                <button type="button" class="btn btn-error btn-sm text-white rounded-xl text-xs font-bold" onclick="submitCustomLostReason()">{{ _('btn_confirm_lost') }}</button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button onclick="cancelLostReasonModal()">{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- نافذة الاستخراج الذكي بالذكاء الاصطناعي -->
+    <dialog id="ai_extract_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box p-0 max-w-2xl bg-base-100 rounded-3xl border border-base-content/10 shadow-2xl overflow-hidden">
+            <div id="ai-modal-body" class="contents"></div>
+        </div>
+        <form method="dialog" class="modal-backdrop bg-neutral/40 backdrop-blur-xs">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+    <!-- نافذة المتابعة السريعة وتحديد الخطوة القادمة للصفقة -->
+    <dialog id="quick_followup_modal" class="modal modal-bottom sm:modal-middle">
+        <div id="quick-followup-modal-body" class="contents">
+            <!-- يتم تحميل فورم المتابعة السريعة هنا عبر HTMX -->
+        </div>
+        <form method="dialog" class="modal-backdrop bg-neutral/40 backdrop-blur-xs">
+            <button>{{ _('btn_close') }}</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/sortable.min.js"></script>
+<script src="/static/js/pipeline.js?v={{ static_version }}"></script>
+{% endblock %}

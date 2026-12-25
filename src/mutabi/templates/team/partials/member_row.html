@@ -1,0 +1,169 @@
+{% from "macros/avatar.html" import render_avatar %}
+{% set u = item.user %}
+{% set role_info = role_metadata.get(u.role) or role_metadata.get(u.role.value if hasattr(u.role, 'value') else u.role) or {"label": (u.role.value if hasattr(u.role, 'value') else u.role), "badge_class": "badge-neutral"} %}
+
+
+<tr id="member-row-{{ u.id }}" class="hover transition-all duration-200 {% if not u.is_active %}opacity-60 bg-base-200/40{% endif %}">
+    <!-- 1. هوية الموظف والاسم والبريد (قابلة للنقر لعرض التفاصيل) -->
+    <td class="py-3.5 px-4">
+        <div class="flex items-center gap-3 cursor-pointer group"
+             hx-get="/team/{{ u.id }}/detail"
+             hx-target="#team-modal-body"
+             hx-swap="innerHTML"
+             onclick="team_modal.showModal()"
+             title="{{ _('view_details') }}">
+            {{ render_avatar(u, size='md') }}
+            <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-base-content tracking-tight truncate group-hover:text-primary transition-colors">
+                        {{ u.full_name or u.email }}
+                    </span>
+                    {% if u.id == current_user.id %}
+                    <span class="badge badge-xs badge-outline badge-primary font-bold shrink-0">{{ _('badge_you') }}</span>
+                    {% endif %}
+                </div>
+                <span class="text-xs text-base-content/50 font-mono truncate" dir="ltr">
+                    {{ u.email }}
+                </span>
+            </div>
+        </div>
+    </td>
+
+    <!-- 2. الدور الوظيفي والصلاحيات -->
+    <td class="py-3.5 px-4 whitespace-nowrap">
+        <span class="badge {{ role_info.badge_class }} badge-sm font-bold gap-1 px-2.5 py-1 rounded-lg">
+            {{ role_info.label }}
+        </span>
+    </td>
+
+    <!-- 3. حالة الحساب (نشط / معطل) وزر التبديل السريع مع التأكيد وحماية الجذر -->
+    <td class="py-3.5 px-4 whitespace-nowrap">
+        {% if u.role == 'root' or u.id == 1 %}
+            <span class="badge badge-error badge-outline badge-sm font-bold gap-1 px-2.5 py-1 rounded-lg" title="حساب الجذر محمي ولا يمكن تعطيله">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>{{ _('status_active') }} (<bdi dir="ltr" class="font-mono">ROOT</bdi>)</span>
+            </span>
+        {% elif u.id == current_user.id %}
+            <span class="badge badge-success badge-sm font-bold gap-1.5 px-2.5 py-1 rounded-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                <span>{{ _('status_active_current') }}</span>
+            </span>
+        {% elif u.role == 'admin' and current_user.role != 'root' %}
+            <span class="badge badge-ghost badge-sm font-medium gap-1 px-2 py-1 rounded-lg opacity-80" title="عزل مدراء النظام حصري لحساب الجذر (Root)">
+                <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                <span>{{ _('status_active') }}</span>
+            </span>
+        {% else %}
+            <button type="button"
+                    class="btn btn-xs rounded-xl font-medium gap-1.5 px-3 border transition-all {% if u.is_active %}bg-success/15 hover:bg-error/15 text-success hover:text-error border-success/30 hover:border-error/30{% else %}bg-base-200 hover:bg-success/15 text-base-content/60 hover:text-success border-base-300 hover:border-success/30{% endif %}"
+                    data-user-id="{{ u.id }}"
+                    data-user-name="{{ u.full_name|escape }}"
+                    data-is-active="{{ 'true' if u.is_active else 'false' }}"
+                    data-deals-count="{{ item.active_deals_count if item.active_deals_count is defined else item.deals_count }}"
+                    data-deals-value="{{ item.deals_value if item.deals_value is defined else 0 }}"
+                    data-tickets-count="{{ item.tickets_count }}"
+                    onclick="promptToggleMemberStatus(this.dataset.userId, this.dataset.userName, this.dataset.isActive === 'true', 'table', Number(this.dataset.dealsCount || 0), Number(this.dataset.dealsValue || 0), Number(this.dataset.ticketsCount || 0))"
+                    title="{{ _('title_toggle_status') }}">
+                <span class="w-1.5 h-1.5 rounded-full {% if u.is_active %}bg-success{% else %}bg-base-content/40{% endif %}"></span>
+                <span>{% if u.is_active %}{{ _('status_active') }}{% else %}{{ _('status_inactive') }}{% endif %}</span>
+            </button>
+        {% endif %}
+    </td>
+
+    <!-- 4. مؤشرات عبء العمل (Workload KPIs & Capacity) - مخفية في الشاشات الصغيرة -->
+    <td class="py-3.5 px-4 hidden md:table-cell">
+        <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="badge badge-sm badge-ghost font-mono gap-1" title="{{ _('deals_assigned') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>{{ item.deals_count }}</span>
+                </span>
+                <span class="badge badge-sm badge-ghost font-mono gap-1" title="{{ _('tickets_assigned') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                    </svg>
+                    <span>{{ item.tickets_count }}</span>
+                </span>
+                <span class="badge badge-sm badge-ghost font-mono gap-1" title="{{ _('contacts_owned') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span>{{ item.contacts_count }}</span>
+                </span>
+            </div>
+            <!-- شريط الطاقة الاستيعابية -->
+            {% set total_tasks = item.total_tasks if item.total_tasks is defined else (item.deals_count + item.tickets_count) %}
+            {% set workload_lvl = item.workload_level if item.workload_level is defined else ('high' if total_tasks > 15 else ('medium' if total_tasks > 7 else 'low')) %}
+            <div class="flex items-center gap-2">
+                <div class="w-20 bg-base-300 h-1.5 rounded-full overflow-hidden">
+                    {% set bar_pct = [total_tasks * 5, 100] | min %}
+                    <div class="h-full rounded-full {% if workload_lvl == 'high' %}bg-error{% elif workload_lvl == 'medium' %}bg-warning{% else %}bg-success{% endif %}" {{ ('style="width: ' ~ (bar_pct|string) ~ '%;"') | safe }}></div>
+                </div>
+                <span class="text-[10px] text-base-content/50">
+                    {% if workload_lvl == 'high' %}{{ _('occupancy_full') }}{% elif workload_lvl == 'medium' %}{{ _('occupancy_balanced') }}{% else %}{{ _('occupancy_available') }}{% endif %}
+                </span>
+            </div>
+        </div>
+    </td>
+
+    <!-- 5. تاريخ الانضمام - مخفي في الشاشات اللوحية والصغيرة -->
+    <td class="py-3.5 px-4 text-xs font-mono text-base-content/60 hidden lg:table-cell whitespace-nowrap" dir="ltr">
+        {{ u.created_at.strftime('%Y-%m-%d') }}
+    </td>
+
+    <!-- 6. الإجراءات والعمليات -->
+    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+        <div class="flex items-center justify-center gap-1">
+            <!-- عرض التفاصيل الكاملة والمهام -->
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-primary hover:bg-primary/10 transition-colors"
+                    hx-get="/team/{{ u.id }}/detail"
+                    hx-target="#team-modal-body"
+                    hx-swap="innerHTML"
+                    onclick="team_modal.showModal()"
+                    title="{{ _('view_details') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+            </button>
+
+            <!-- تعديل البيانات والصلاحيات -->
+            {% if (u.role == 'root' or u.id == 1) and current_user.role != 'root' and current_user.id != u.id %}
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/30 cursor-not-allowed"
+                    disabled
+                    title="حساب الجذر محمي ولا يمكن تعديله إلا من المالك نفسه">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-error/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </button>
+            {% elif u.role == 'admin' and current_user.role != 'root' and current_user.id != u.id %}
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/30 cursor-not-allowed"
+                    disabled
+                    title="تعديل صلاحيات مدراء النظام محصور بحساب الجذر (Root)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-warning/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </button>
+            {% else %}
+            <button type="button"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-base-content hover:bg-base-200 transition-colors"
+                    hx-get="/team/{{ u.id }}/edit"
+                    hx-target="#team-modal-body"
+                    hx-swap="innerHTML"
+                    onclick="team_modal.showModal()"
+                    title="{{ _('edit_member') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+            </button>
+            {% endif %}
+        </div>
+    </td>
+</tr>

@@ -1,0 +1,139 @@
+<div class="space-y-5 text-start">
+    <!-- 1. شريط ملخص الجلسة -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-base-200/50 rounded-2xl border border-base-content/10">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs text-base-content/50">جلسة تشغيل #{{ run.id }}</span>
+                {% if run.status == run_statuses.COMPLETED %}
+                    <span class="badge badge-success badge-sm font-bold gap-1">اكتملت بنجاح</span>
+                {% elif run.status == run_statuses.WAITING %}
+                    <span class="badge badge-warning badge-sm font-bold gap-1">معلقة في انتظار</span>
+                {% elif run.status == run_statuses.RUNNING %}
+                    <span class="badge badge-primary badge-sm font-bold gap-1 animate-pulse">قيد التنفيذ اللحظي</span>
+                {% elif run.status == run_statuses.FAILED %}
+                    <span class="badge badge-error badge-sm font-bold gap-1">فشلت</span>
+                {% else %}
+                    <span class="badge badge-ghost badge-sm">{{ run.status.value }}</span>
+                {% endif %}
+            </div>
+            <h4 class="font-extrabold text-base text-base-content">{{ workflow.name if workflow else 'مسار العمل' }}</h4>
+        </div>
+
+        <div class="text-start sm:text-end text-xs text-base-content/60">
+            <div>بدأت: <bdi dir="ltr" class="font-mono tabular-nums">{{ run.created_at.strftime('%Y-%m-%d %H:%M:%S') if run.created_at else '-' }}</bdi></div>
+            {% if run.completed_at %}
+            <div class="text-success font-semibold">اكتملت: <bdi dir="ltr" class="font-mono tabular-nums">{{ run.completed_at.strftime('%Y-%m-%d %H:%M:%S') }}</bdi></div>
+            {% endif %}
+            <div class="mt-2">
+                <a href="/workflows/runs/{{ run.id }}/live" class="btn btn-xs btn-primary rounded-xl gap-1.5 shadow-xs font-bold">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>فتح محاكي المسار الحي (Archify Live) ↗</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- رسالة الخطأ إن وُجدت -->
+    {% if run.error_message %}
+    <div class="alert alert-error rounded-2xl text-xs py-2.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>{{ run.error_message }}</span>
+    </div>
+    {% endif %}
+
+    <!-- 2. الخط الزمني لتنفيذ الخطوات (Step Logs Timeline) -->
+    <div>
+        <h5 class="font-bold text-xs text-base-content/80 mb-3 flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <span>سجل تنفيذ الخطوات والعقد ({{ step_logs|length }} خطوة)</span>
+        </h5>
+
+        {% if step_logs %}
+        <div class="space-y-2.5 max-h-[380px] overflow-y-auto pe-1">
+            {% for log in step_logs %}
+            <div class="p-3 bg-base-100 rounded-2xl border border-base-content/10 shadow-2xs space-y-2" data-test="workflow-step-log-row">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <!-- مؤشر الحالة -->
+                        {% if log.status == step_statuses.SUCCESS %}
+                            <div class="w-6 h-6 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                            </div>
+                        {% elif log.status == step_statuses.FAILED %}
+                            <div class="w-6 h-6 rounded-full bg-error/15 text-error flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </div>
+                        {% else %}
+                            <div class="w-6 h-6 rounded-full bg-base-200 text-base-content/40 flex items-center justify-center shrink-0">
+                                <span class="text-[10px] font-bold">-</span>
+                            </div>
+                        {% endif %}
+
+                        <div>
+                            <span class="font-bold text-xs text-base-content">{{ log.action_name or log.node_id }}</span>
+                            <span class="badge badge-ghost badge-xs font-mono text-[10px] me-1">{{ log.node_type }}</span>
+                        </div>
+                    </div>
+
+                    <span class="text-[11px] font-mono text-base-content/50">
+                        {{ log.executed_at.strftime('%H:%M:%S') if log.executed_at else '' }}
+                    </span>
+                </div>
+
+                <!-- تفاصيل المدخلات والمخرجات في قائمة منسدلة -->
+                <details class="collapse collapse-arrow bg-base-200/40 rounded-xl text-xs">
+                    <summary class="collapse-title py-1.5 px-3 min-h-0 text-[11px] font-semibold text-base-content/70">
+                        عرض تفاصيل الحمولة (Payload)
+                    </summary>
+                    <div class="collapse-content space-y-2 pt-1 font-mono text-[11px]" dir="ltr">
+                        {% if log.input_data %}
+                        <div>
+                            <span class="text-base-content/50 font-bold block">Input:</span>
+                            <pre class="bg-base-300/40 p-2 rounded-lg overflow-x-auto text-xs">{{ log.input_data | tojson(indent=2) }}</pre>
+                        </div>
+                        {% endif %}
+                        {% if log.output_data %}
+                        <div>
+                            <span class="text-base-content/50 font-bold block">Output:</span>
+                            <pre class="bg-base-300/40 p-2 rounded-lg overflow-x-auto text-xs">{{ log.output_data | tojson(indent=2) }}</pre>
+                        </div>
+                        {% endif %}
+                    </div>
+                </details>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="py-6 text-center text-xs text-base-content/40">
+            لم تُسجل أي خطوات بعد لهذه الجلسة.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- أزرار الإجراءات -->
+    <div class="modal-action flex items-center justify-between pt-2 border-t border-base-content/10">
+        <a href="http://localhost:8025"
+           target="_blank"
+           rel="noopener noreferrer"
+           id="btn-open-mailpit-inbox"
+           class="btn btn-outline btn-primary btn-sm rounded-xl gap-1.5 font-bold text-xs shadow-xs"
+           title="فتح صندوق بريد الاختبار اللحظي (Mailpit)">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>صندوق بريد الاختبار (Mailpit)</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+        </a>
+
+        <button type="button" class="btn btn-ghost btn-sm rounded-xl" onclick="workflow_run_modal.close()">إغلاق النافذة</button>
+    </div>
+</div>

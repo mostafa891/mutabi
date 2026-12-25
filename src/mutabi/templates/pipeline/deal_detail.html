@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+{% from "macros/avatar.html" import render_avatar %}
+
+{% block title %}{{ deal.title }} — تفاصيل الصفقة — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div id="deal-detail-container" class="space-y-6 max-w-6xl mx-auto">
+    <!-- 1. شريط التنقل السريع (Breadcrumbs) -->
+    <div class="text-xs breadcrumbs text-base-content/60 py-0">
+        <ul>
+            <li>
+                <a href="/" class="hover:text-primary transition-colors flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    الرئيسية
+                </a>
+            </li>
+            <li>
+                <a href="/pipeline" class="hover:text-primary transition-colors flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    مسار المبيعات
+                </a>
+            </li>
+            <li class="font-bold text-base-content truncate max-w-xs">{{ deal.title }}</li>
+        </ul>
+    </div>
+
+    <!-- 2. بطاقة رأس الصفقة (Deal Header Card) -->
+    <div class="bg-base-100 p-6 sm:p-8 rounded-3xl border border-base-content/10 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="flex items-center gap-5">
+            <!-- أيقونة الصفقة المالية -->
+            <div class="avatar shrink-0">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-success/10 border-2 border-success/20 flex items-center justify-center text-success shadow-inner">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 sm:w-10 sm:h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content tracking-tight">
+                        {{ deal.title }}
+                    </h1>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <!-- القيمة المالية للصفقة -->
+                    <span class="badge badge-lg badge-success text-white font-mono font-black text-sm px-3 py-1 shadow-sm">
+                        {{ "{:,.2f}".format(deal.value) }} {{ deal.currency }}
+                    </span>
+                    <!-- احتمالية الإغلاق -->
+                    <span class="badge badge-ghost badge-md font-mono text-xs text-base-content/70">
+                        احتمالية: {{ deal.probability }}%
+                    </span>
+                    <!-- شارة المرحلة الحالية -->
+                    {% set meta = stage_meta[deal.stage] %}
+                    <span class="badge {{ meta.badge }} badge-md font-bold text-xs">
+                        {{ meta.title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- أزرار الإجراءات على الصفقة -->
+        <div class="flex items-center gap-2.5 shrink-0 self-end md:self-center">
+            <a href="/pipeline/deals/{{ deal.id }}/quote"
+               target="_blank"
+               class="btn btn-outline btn-primary btn-sm rounded-xl gap-2 text-xs font-bold"
+               title="عرض وطباعة عرض السعر الرسمي">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span>عرض سعر رسمي ↗</span>
+            </a>
+            <button type="button"
+                    class="btn btn-outline btn-sm rounded-xl gap-2 text-xs"
+                    onclick="edit_deal_modal.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                تعديل الصفقة
+            </button>
+            <button type="button"
+                    class="btn btn-outline btn-error btn-sm rounded-xl gap-2 text-xs"
+                    onclick="delete_deal_modal.showModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                حذف الصفقة
+            </button>
+            <a href="/pipeline" class="btn btn-ghost btn-sm rounded-xl text-xs gap-1">
+                العودة للكانبان
+            </a>
+        </div>
+    </div>
+
+    <!-- 3. شريط مسار المراحل التفاعلي (Interactive Stage Pipeline Stepper) -->
+    {% include "pipeline/partials/deal_stage_stepper.html" %}
+
+    <!-- 4. شبكة التفاصيل: تفاصيل الصفقة + بطاقة العميل المرتبط -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- العمود الأيمن الرئيسي: تفاصيل الصفقة والملاحظات -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-base-100 p-6 rounded-3xl border border-base-content/10 shadow-sm space-y-4">
+                <h3 class="text-sm font-extrabold text-base-content flex items-center gap-2 border-b border-base-content/10 pb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    بيانات الصفقة المالية والتشغيلية
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div class="bg-base-200/40 p-3 rounded-2xl border border-base-content/5">
+                        <span class="text-base-content/50 block mb-1">القيمة المالية</span>
+                        <span class="font-bold text-sm font-mono text-base-content">{{ "{:,.2f}".format(deal.value) }} {{ deal.currency }}</span>
+                    </div>
+
+                    <div class="bg-base-200/40 p-3 rounded-2xl border border-base-content/5">
+                        <span class="text-base-content/50 block mb-1">احتمالية الإغلاق</span>
+                        <span class="font-bold text-sm font-mono text-base-content">{{ deal.probability }}%</span>
+                    </div>
+
+                    <div class="bg-base-200/40 p-3 rounded-2xl border border-base-content/5">
+                        <span class="text-base-content/50 block mb-1">تاريخ الإنشاء</span>
+                        {% if deal.created_at %}
+                        <bdi dir="ltr" class="font-mono tabular-nums text-base-content/80">{{ deal.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi>
+                        {% else %}
+                        <span class="text-base-content/80">غير محدد</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="bg-base-200/40 p-3 rounded-2xl border border-base-content/5">
+                        <span class="text-base-content/50 block mb-1">تاريخ الإغلاق المتوقع</span>
+                        {% if deal.expected_close_date %}
+                        <bdi dir="ltr" class="font-mono tabular-nums text-base-content/80">{{ deal.expected_close_date.strftime('%Y-%m-%d') }}</bdi>
+                        {% else %}
+                        <span class="text-base-content/80">لم يحدد بعد</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ملاحظات الصفقة -->
+                <div class="pt-2">
+                    <span class="text-xs font-bold text-base-content/70 block mb-2">الملاحظات وتفاصيل الاحتياج:</span>
+                    <div class="bg-base-200/30 p-4 rounded-2xl border border-base-content/10 text-xs text-base-content/80 leading-relaxed min-h-[80px]">
+                        {{ deal.notes or 'لا توجد ملاحظات مسجلة لهذه الصفقة.' }}
+                    </div>
+                </div>
+
+                <!-- كارت الحقول المخصصة للصفقة (Deal Custom Fields) -->
+                {% if deal.custom_fields and deal.custom_fields|length > 0 %}
+                <div class="pt-3 border-t border-base-content/10">
+                    <span class="text-xs font-bold text-base-content/70 block mb-2 flex items-center justify-between">
+                        <span class="flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                            </svg>
+                            الحقول المخصصة للصفقة
+                        </span>
+                        <span class="badge badge-sm badge-ghost font-mono">{{ deal.custom_fields|length }}</span>
+                    </span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {% for k, v in deal.custom_fields.items() %}
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-base-200/40 border border-base-content/5 text-xs">
+                            <span class="font-medium text-base-content/70">{{ k }}</span>
+                            <span class="font-bold text-base-content bg-base-100 px-2.5 py-1 rounded-lg border border-base-content/10">{{ v }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- العمود الأيسر: بطاقة العميل المرتبط بالصفقة -->
+        <div class="space-y-6">
+            <div class="bg-base-100 p-6 rounded-3xl border border-base-content/10 shadow-sm space-y-4">
+                <h3 class="text-sm font-extrabold text-base-content flex items-center gap-2 border-b border-base-content/10 pb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    العميل المرتبط بالصفقة
+                </h3>
+
+                {% if deal.contact %}
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3">
+                        {{ render_avatar(deal.contact, size='lg') }}
+                        <div class="min-w-0">
+                            <a href="/contacts/{{ deal.contact.id }}" class="font-extrabold text-sm text-base-content hover:text-primary transition-colors block truncate">
+                                {{ deal.contact.name }}
+                            </a>
+                            <span class="text-[10px] text-base-content/50">#{{ deal.contact.id }} — عميل مسجل</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-2 border-t border-base-content/5 text-xs">
+                        {% if deal.contact.phone %}
+                        <div class="flex items-center justify-between bg-base-200/40 p-2 rounded-xl">
+                            <span class="font-mono text-base-content/70" dir="ltr"><bdi>{{ deal.contact.phone }}</bdi></span>
+                            <div class="flex items-center gap-1">
+                                <button type="button"
+                                        class="btn btn-ghost btn-xs p-1 h-auto text-base-content/40 hover:text-primary"
+                                        data-phone="{{ deal.contact.phone }}"
+                                        data-label="{{ _('col_phone') }}"
+                                        onclick="copyToClipboard(this.dataset.phone, this.dataset.label)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                </button>
+                                <a href="https://wa.me/{{ deal.contact.phone | replace('+', '') | replace(' ', '') | replace('-', '') }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn btn-ghost btn-xs p-1 h-auto text-success hover:bg-success/10">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if deal.contact.email %}
+                        <div class="flex items-center justify-between bg-base-200/40 p-2 rounded-xl">
+                            <span class="truncate text-base-content/70" dir="ltr"><bdi>{{ deal.contact.email }}</bdi></span>
+                            <button type="button"
+                                    class="btn btn-ghost btn-xs p-1 h-auto text-base-content/40 hover:text-primary"
+                                    data-email="{{ deal.contact.email }}"
+                                    data-label="{{ _('col_email') }}"
+                                    onclick="copyToClipboard(this.dataset.email, this.dataset.label)">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <a href="/contacts/{{ deal.contact.id }}" class="btn btn-outline btn-primary btn-sm rounded-xl w-full text-xs gap-1 mt-2">
+                        فتح ملف العميل الكامل
+                    </a>
+                </div>
+                {% else %}
+                <p class="text-xs text-base-content/40 italic">لا يوجد عميل مرتبط بهذه الصفقة.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة تعديل بيانات الصفقة (Edit Deal Modal) -->
+    <dialog id="edit_deal_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box max-w-md p-6 bg-base-100 rounded-3xl shadow-2xl border border-base-content/10">
+            <button type="button" class="btn btn-sm btn-circle btn-ghost absolute left-4 top-4 text-base-content/60 hover:text-base-content" onclick="edit_deal_modal.close()" title="إغلاق">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <h3 class="font-extrabold text-base text-base-content mb-4">تعديل بيانات الصفقة</h3>
+
+            <form hx-patch="/pipeline/deals/{{ deal.id }}"
+                  hx-target="#deal-detail-container"
+                  hx-select="#deal-detail-container"
+                  hx-swap="outerHTML"
+                  hx-disabled-elt="find button[type='submit']"
+                  class="space-y-3.5 text-xs">
+                <input type="hidden" name="version_id" value="{{ deal.version_id }}">
+                <div class="form-control">
+                    <label class="label py-1"><span class="label-text font-bold">عنوان الصفقة</span></label>
+                    <input type="text" name="title" value="{{ deal.title }}" required class="input input-sm input-bordered rounded-xl" />
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="form-control col-span-2">
+                        <label class="label py-1"><span class="label-text font-bold">القيمة المالية</span></label>
+                        <input type="number" step="0.01" name="value" value="{{ deal.value }}" required class="input input-sm input-bordered rounded-xl font-mono" />
+                    </div>
+                    <div class="form-control col-span-1">
+                        <label class="label py-1"><span class="label-text font-bold">العملة</span></label>
+                        <input type="text"
+                               name="currency"
+                               list="edit-currency-suggestions"
+                               maxlength="3"
+                               value="{{ deal.currency }}"
+                               class="input input-sm input-bordered rounded-xl font-mono uppercase" />
+                        <datalist id="edit-currency-suggestions">
+                            {% for c in popular_currencies %}
+                            <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="form-control">
+                    <label class="label py-1"><span class="label-text font-bold">احتمالية الإغلاق (%)</span></label>
+                    <input type="number" min="0" max="100" name="probability" value="{{ deal.probability }}" class="input input-sm input-bordered rounded-xl font-mono" />
+                </div>
+
+                <div class="form-control">
+                    <label class="label py-1"><span class="label-text font-bold">تاريخ الإغلاق المتوقع</span></label>
+                    <input type="date"
+                           name="expected_close_date"
+                           value="{{ deal.expected_close_date.strftime('%Y-%m-%d') if deal.expected_close_date else '' }}"
+                           class="input input-sm input-bordered rounded-xl font-mono" />
+                </div>
+
+                <div class="form-control">
+                    <label class="label py-1"><span class="label-text font-bold">موعد الإجراء القادم</span></label>
+                    <input type="datetime-local"
+                           name="next_action_at"
+                           value="{{ deal.next_action_at.strftime('%Y-%m-%dT%H:%M') if deal.next_action_at else '' }}"
+                           class="input input-sm input-bordered rounded-xl font-mono" />
+                </div>
+
+                <div class="form-control">
+                    <label class="label py-1"><span class="label-text font-bold">الملاحظات</span></label>
+                    <textarea name="notes" rows="2" class="textarea textarea-bordered rounded-xl">{{ deal.notes or '' }}</textarea>
+                </div>
+
+                <!-- الحقول المخصصة للصفقة -->
+                <div class="form-control p-3 bg-base-200/40 rounded-2xl border border-base-content/10 space-y-2">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-base-content/10">
+                        <span class="label-text font-bold text-xs text-base-content flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                            </svg>
+                            حقول مخصصة للصفقة
+                        </span>
+                        <button type="button"
+                                class="btn btn-xs btn-outline btn-primary rounded-lg gap-1 text-[11px]"
+                                onclick="addDealCustomFieldRow()">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            إضافة حقل
+                        </button>
+                    </div>
+                    <div id="deal-custom-fields-container" class="space-y-1.5">
+                        {% if deal.custom_fields %}
+                            {% for k, v in deal.custom_fields.items() %}
+                            <div class="flex items-center gap-2 custom-field-row">
+                                <input type="text" name="cf_key" value="{{ k }}" placeholder="اسم الحقل" class="input input-sm input-bordered w-1/2 rounded-xl text-xs" />
+                                <input type="text" name="cf_value" value="{{ v }}" placeholder="القيمة" class="input input-sm input-bordered w-1/2 rounded-xl text-xs" />
+                                <button type="button" class="btn btn-square btn-ghost btn-xs text-error hover:bg-error/10" onclick="this.closest('.custom-field-row').remove()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="modal-action pt-2 flex justify-end gap-2">
+                    <button type="button" class="btn btn-ghost btn-sm rounded-xl" onclick="edit_deal_modal.close()">{{ _('cancel') }}</button>
+                    <button type="submit" hx-disabled-elt="this" class="btn btn-primary btn-sm rounded-xl">{{ _('save_changes_btn') }}</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('close') }}</button>
+        </form>
+    </dialog>
+
+    <!-- 6. نافذة تأكيد حذف الصفقة (Delete Deal Modal) -->
+    <dialog id="delete_deal_modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md bg-base-100">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-base-content">{{ _('delete') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">{{ deal.title }}</p>
+                </div>
+            </div>
+            <p class="text-sm text-base-content/80 mb-6">
+                {{ deal.title }} — <span class="font-mono font-bold">{{ "{:,.2f}".format(deal.value) }} {{ deal.currency }}</span>
+            </p>
+            <div class="modal-action flex justify-end gap-2">
+                <button type="button" class="btn btn-ghost rounded-xl text-xs" onclick="delete_deal_modal.close()">{{ _('cancel') }}</button>
+                <button type="button"
+                        id="confirm-delete-deal-btn"
+                        class="btn btn-error text-white rounded-xl gap-2 text-xs shadow-lg shadow-error/20"
+                        onclick="confirmDeleteDeal('{{ deal.id }}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {{ _('btn_delete') }}
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>{{ _('close') }}</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pipeline.js?v={{ static_version }}"></script>
+{% endblock %}

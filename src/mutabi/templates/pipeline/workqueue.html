@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}طابور المهام الموجهة (Workqueue) — {{ _('app_name') }}{% endblock %}
+
+{% block main_class %}flex-1 min-h-0 w-full max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 py-4 pb-24 md:pb-6 flex flex-col lg:h-[calc(100vh-4.25rem)] lg:overflow-hidden{% endblock %}
+
+{% block content %}
+<div class="flex-1 min-h-0 flex flex-col space-y-3 lg:overflow-hidden">
+    <!-- ترويسة الشاشة -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0 bg-base-100 p-4 rounded-3xl border border-base-content/10 shadow-xs">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-lg sm:text-xl font-black text-base-content">طابور مهام المبيعات الموجهة (<bdi dir="ltr">Guided Workqueue</bdi>)</h1>
+                <p class="text-xs text-base-content/60">تنفيذ متسلسل عالي السرعة: تواصل، وثق النشاط، وانتقل فورياً للمهمة التالية</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <!-- مفتاح الفتح التلقائي لنافذة الاتصال (Rule 3: Auto-open Action Box) -->
+            <label class="label cursor-pointer gap-2 bg-base-200/60 px-3 py-1.5 rounded-xl border border-base-content/10">
+                <input type="checkbox"
+                       id="auto-dial-toggle"
+                       class="toggle toggle-primary toggle-sm"
+                       onchange="localStorage.setItem('nexus_auto_dial', this.checked)" />
+                <span class="label-text text-xs font-bold text-base-content/80">فتح الاتصال تلقائياً (Auto-dial)</span>
+            </label>
+
+            <a href="/pipeline" class="btn btn-ghost btn-sm rounded-xl text-xs gap-1.5 font-bold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span>العودة للكانبان</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- الحاوية الثلاثية المتكاملة 3-Panel Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 min-h-0 lg:overflow-hidden">
+        <!-- 1. العمود الأيسر: قائمة الطابور (4 أعمدة) -->
+        <div class="lg:col-span-4 bg-base-100 rounded-3xl border border-base-content/10 shadow-sm flex flex-col max-h-[360px] lg:max-h-none min-h-0 overflow-hidden">
+            <div class="p-4 border-b border-base-content/10 flex items-center justify-between shrink-0">
+                <span class="text-xs font-bold text-base-content flex items-center gap-2">
+                    <span>مهام الطابور الجاهزة للتنفيذ</span>
+                    <span class="badge badge-primary badge-sm font-mono font-bold">{{ deals_queue|length }}</span>
+                </span>
+                <span class="text-[10px] text-base-content/50">مرتبة حسب الأولوية والركود</span>
+            </div>
+
+            <!-- قائمة البطاقات القابلة للتمرير -->
+            <div class="overflow-y-auto flex-1 p-3 space-y-2.5">
+                {% if deals_queue %}
+                    {% for d in deals_queue %}
+                    <div id="queue-item-{{ d.id }}"
+                         hx-get="/pipeline/workqueue/workspace/{{ d.id }}"
+                         hx-target="#workqueue-workspace"
+                         hx-swap="innerHTML"
+                         onclick="document.querySelectorAll('.queue-card-active').forEach(el => el.classList.remove('queue-card-active', 'border-primary', 'bg-primary/5')); this.classList.add('queue-card-active', 'border-primary', 'bg-primary/5'); if (document.getElementById('auto-dial-toggle').checked) { setTimeout(() => { const b = document.getElementById('auto-dial-btn'); if (b) b.click(); }, 300); }"
+                         class="p-4 rounded-2xl border border-base-content/10 hover:border-primary/50 cursor-pointer transition-all space-y-2 {% if selected_deal and selected_deal.id == d.id %}queue-card-active border-primary bg-primary/5{% else %}bg-base-100{% endif %}">
+
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="font-bold text-sm text-base-content line-clamp-1">{{ d.title }}</h4>
+                            <span class="badge badge-sm font-mono font-bold shrink-0 text-success bg-success/10 border-none">
+                                {{ "{:,.0f}".format(d.value) }} {{ d.currency }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs text-base-content/60">
+                            <span>{{ d.contact.name if d.contact else 'عميل غير محدد' }}</span>
+                            <span class="badge badge-outline badge-xs font-medium">{{ stage_meta[d.stage].label if stage_meta and d.stage in stage_meta else d.stage.value }}</span>
+                        </div>
+
+                        {% if d.is_rotting %}
+                        <div class="flex items-center gap-1.5 text-[10px] text-error font-bold pt-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+                            <span>صفقة راكدة بحاجة لتواصل عاجل</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="flex flex-col items-center justify-center py-16 text-base-content/40 text-xs gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-success/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>ممتاز! لا توجد مهام متبقية في طابور العمل حالياً.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 2 و 3. العمود الأوسط والأيمن: مساحة العمل (8 أعمدة) -->
+        <div id="workqueue-workspace" class="lg:col-span-8 flex flex-col min-h-0 lg:overflow-y-auto">
+            {% if selected_deal %}
+                {% include "pipeline/partials/workqueue_workspace.html" %}
+            {% else %}
+                <div class="bg-base-100 rounded-3xl border border-base-content/10 p-12 text-center text-base-content/40 flex-1 flex flex-col items-center justify-center">
+                    <p class="text-sm font-medium">اختر صفقة من الطابور على اليمين لبدء جلسة العمل الموجهة</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pipeline.js?v={{ static_version }}"></script>
+{% endblock %}

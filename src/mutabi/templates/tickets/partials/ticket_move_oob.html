@@ -1,0 +1,16 @@
+<!-- استجابة نقل تذكرة الكانبان مع تبديلات OOB اللحظية للعدادات والمؤشرات -->
+{% include "tickets/partials/kanban_card.html" %}
+
+<!-- 1. تحديث عداد العمود السابق خارج النطاق -->
+<span id="ticket-col-count-{{ old_col.status }}" hx-swap-oob="innerHTML">{{ old_col.count }}</span>
+
+<!-- 2. تحديث عداد العمود الجديد خارج النطاق -->
+<span id="ticket-col-count-{{ new_col.status }}" hx-swap-oob="innerHTML">{{ new_col.count }}</span>
+
+<!-- 3. تحديث مؤشرات الأداء العلوية إن وجدت -->
+{% if kpis %}
+<span id="kpi-open-tickets-count" hx-swap-oob="innerHTML">{{ kpis.open_count }}</span>
+<span id="kpi-in-progress-tickets-count" hx-swap-oob="innerHTML">{{ kpis.in_progress_count }}</span>
+<span id="kpi-resolved-tickets-count" hx-swap-oob="innerHTML">{{ kpis.resolved_count }}</span>
+<span id="kpi-sla-breached-count" hx-swap-oob="innerHTML">{{ kpis.sla_breached_count }}</span>
+{% endif %}

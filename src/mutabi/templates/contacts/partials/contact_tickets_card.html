@@ -1,0 +1,81 @@
+<!-- كارت تذاكر الدعم الفني للعميل (Support Tickets 360°) -->
+<div class="bg-base-100 p-6 rounded-3xl border border-base-content/10 shadow-sm space-y-4">
+    <div class="flex items-center justify-between border-b border-base-content/10 pb-3">
+        <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-info/10 text-info flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                </svg>
+            </div>
+            <h3 class="font-bold text-base text-base-content">تذاكر الدعم الفني وخدمة العملاء</h3>
+            <span class="badge badge-sm badge-neutral font-mono font-bold">{{ tickets | length if tickets is defined and tickets else 0 }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button"
+                    hx-get="/tickets/new?contact_id={{ contact.id }}"
+                    hx-target="#ticket-modal-body"
+                    onclick="ticket_modal.showModal()"
+                    class="btn btn-primary btn-xs rounded-xl gap-1 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>فتح تذكرة</span>
+            </button>
+            <a href="/tickets" class="btn btn-ghost btn-xs text-primary gap-1">
+                مركز التذاكر ←
+            </a>
+        </div>
+    </div>
+
+    {% if tickets and tickets | length > 0 %}
+        <div class="overflow-x-auto">
+            <table class="table table-xs w-full text-start">
+                <thead>
+                    <tr class="text-base-content/60 border-b border-base-content/10">
+                        <th class="py-2 font-bold">الموضوع</th>
+                        <th class="py-2 font-bold">الأولوية</th>
+                        <th class="py-2 font-bold">مهلة الـ SLA</th>
+                        <th class="py-2 font-bold">الحالة</th>
+                        <th class="py-2 font-bold text-center">التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-base-content/5">
+                    {% for t in tickets %}
+                        {% set p_meta = priority_meta[t.priority] if priority_meta and t.priority in priority_meta else {"label": t.priority.value, "badge": "badge-ghost"} %}
+                        {% set s_meta = status_meta[t.status] if status_meta and t.status in status_meta else {"label": t.status.value, "badge": "badge-ghost"} %}
+                        {% set sla = ticket_service.get_sla_status(t) if ticket_service is defined else {"badge": "badge-ghost", "text": "—"} %}
+                        <tr class="hover:bg-base-200/30 transition-colors">
+                            <td class="py-2.5 font-medium text-base-content">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono text-[10px] text-base-content/40">#{{ t.id }}</span>
+                                    <span class="truncate max-w-[180px] font-bold" title="{{ t.subject }}">{{ t.subject }}</span>
+                                </div>
+                            </td>
+                            <td class="py-2.5">
+                                <span class="badge {{ p_meta.badge }} badge-xs font-bold">{{ p_meta.label }}</span>
+                            </td>
+                            <td class="py-2.5">
+                                <span class="badge {{ sla.badge }} badge-xs">{{ sla.text }}</span>
+                            </td>
+                            <td class="py-2.5">
+                                <span class="badge {{ s_meta.badge }} badge-xs font-bold">{{ s_meta.label }}</span>
+                            </td>
+                            <td class="py-2.5 text-center text-[11px] text-base-content/50 font-mono" dir="ltr">
+                                {{ t.created_at.strftime('%Y-%m-%d') }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="flex flex-col items-center justify-center py-6 text-center space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-base-200 text-base-content/30 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <p class="text-xs text-base-content/50">لا توجد تذاكر دعم فني مسجلة لهذا العميل حالياً.</p>
+        </div>
+    {% endif %}
+</div>

@@ -1,0 +1,21 @@
+# إعدادات خطافات ما قبل الالتزام (Pre-commit hooks)
+# تضمن فحص وتنسيق الكود تلقائياً قبل كل git commit
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ['--maxkb=2000']
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.10
+    hooks:
+      # تشغيل الفاحص ومصلح الأخطاء (Linter)
+      - id: ruff
+        args: [--fix]
+      # تشغيل المنسق (Formatter)
+      - id: ruff-format

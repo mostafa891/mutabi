@@ -1,0 +1,45 @@
+{% if request.headers.get("HX-Request") %}{% with is_oob=True, view_mode='kanban' %}{% include "tickets/partials/view_toggle.html" %}{% endwith %}{% endif %}
+<!-- لوحة كانبان تذاكر الدعم الفني (Strict Geometry Tickets Kanban Board) -->
+<div id="tickets-board-container"
+     class="flex gap-4 overflow-x-auto pb-4 h-[calc(100vh-16.5rem)] select-none scrollbar-thin scrollbar-thumb-base-content/20"
+     data-tickets-kanban>
+    {% for col in columns %}
+    <div class="w-[280px] min-w-[280px] max-w-[280px] shrink-0 flex flex-col bg-base-200/50 rounded-2xl border border-base-content/10 shadow-xs h-full overflow-hidden"
+         id="ticket-column-{{ col.status }}"
+         data-status="{{ col.status }}">
+
+        <!-- 1. ترويسة العمود الثابتة (h-14 shrink-0) -->
+        <div id="ticket-col-header-{{ col.status }}"
+             class="h-14 px-3.5 flex items-center justify-between border-b border-base-content/10 bg-base-100/90 backdrop-blur shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full {{ col.dot_class }} shadow-xs shrink-0"></span>
+                <span class="text-xs sm:text-sm font-extrabold tracking-wide text-base-content truncate max-w-[150px]"
+                      title="{{ col.label }}">
+                    {{ col.label }}
+                </span>
+            </div>
+            <span class="badge {{ col.badge }} badge-sm font-mono font-bold px-2 py-0.5 rounded-lg shrink-0"
+                  id="ticket-col-count-{{ col.status }}">
+                {{ col.count }}
+            </span>
+        </div>
+
+        <!-- 2. منطقة إسقاط البطاقات القابلة للتمرير المستقل -->
+        <div class="ticket-kanban-dropzone flex-1 overflow-y-auto p-2.5 space-y-2.5 scrollbar-thin scrollbar-thumb-base-content/20"
+             data-status="{{ col.status }}"
+             id="ticket-dropzone-{{ col.status }}">
+            {% for ticket in col.tickets %}
+                {% include "tickets/partials/kanban_card.html" %}
+            {% else %}
+                <div class="flex-1 min-h-[140px] flex flex-col items-center justify-center p-6 border border-dashed border-base-content/10 rounded-xl text-center text-base-content/30 my-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 stroke-1 mb-1.5 text-base-content/25" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    <span class="text-xs font-medium text-base-content/40">{{ _('no_tickets_in_stage') or 'لا توجد تذاكر في هذه المرحلة' }}</span>
+                </div>
+            {% endfor %}
+        </div>
+
+    </div>
+    {% endfor %}
+</div>

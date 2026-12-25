@@ -1,0 +1,308 @@
+<!-- شاشة معاينة ومطابقة الأعمدة (Import Modal - Step 2: Column Mapping & Settings) -->
+<div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+    <!-- رأس الشاشة (Sticky Header) -->
+    <div class="shrink-0 flex items-center justify-between p-5 sm:p-6 pb-4 border-b border-base-content/10 bg-base-100 z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-base sm:text-lg font-bold text-base-content">معاينة ومطابقة الأعمدة</h3>
+                    <span class="badge badge-sm badge-neutral font-mono truncate max-w-[200px]">{{ preview.filename }}</span>
+                </div>
+                <p class="text-xs text-base-content/60">
+                    تم اكتشاف {{ preview.headers|length }} عموداً. راجع الاقتراحات التلقائية لربط كل عمود بحقله المناسب.
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <button type="button"
+                    hx-get="/contacts/import/modal"
+                    hx-target="#import-modal-body"
+                    class="btn btn-sm btn-ghost gap-1.5 text-xs text-base-content/70">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span class="hidden sm:inline">تغيير الملف</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost btn-circle text-base-content/70" onclick="import_modal.close()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- نموذج تأكيد الاستيراد عبر HTMX -->
+    <form hx-post="/contacts/import/confirm"
+          hx-target="#import-modal-body"
+          hx-indicator="#import-confirm-indicator"
+          hx-disabled-elt="find button[type='submit']"
+          class="flex-1 flex flex-col min-h-0 overflow-hidden">
+
+        <input type="hidden" name="temp_file_id" value="{{ preview.temp_file_id }}">
+        <input type="hidden" name="total_rows" value="{{ preview.total_file_rows }}">
+
+        <!-- منطقة المحتوى القابلة للتمرير بسلاسة (Scrollable Body) -->
+        <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+
+        <!-- جدول مطابقة الأعمدة التفاعلي -->
+        <div class="border border-base-content/10 rounded-2xl overflow-hidden shadow-sm bg-base-100">
+            <div class="max-h-72 overflow-y-auto">
+                <table class="table table-sm w-full text-xs">
+                    <thead>
+                        <tr class="bg-base-200/80 text-base-content/70">
+                            <th class="w-1/3">العمود في الملف</th>
+                            <th class="w-1/3">الحقل المقابل في مُتابِع</th>
+                            <th class="w-1/3">عينة من بيانات الملف</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-base-content/5">
+                        {% for header in preview.headers %}
+                        {% set suggested = preview.suggested_mapping.get(header, '') %}
+                        <tr class="hover:bg-base-200/30 transition-colors">
+                            <!-- اسم العمود في الملف -->
+                            <td class="font-semibold text-base-content flex items-center gap-2 py-3">
+                                <span class="w-2 h-2 rounded-full {% if suggested and suggested != 'ignore' %}bg-primary{% else %}bg-base-content/20{% endif %}"></span>
+                                <span class="font-mono text-xs">{{ header }}</span>
+                                <input type="hidden" name="headers" value="{{ header }}">
+                            </td>
+
+                            <!-- قائمة الاختيار المنسدلة للحقل المقابل -->
+                            <td>
+                                <select name="mapping__{{ header }}"
+                                        class="select select-bordered select-xs w-full max-w-xs font-medium focus:border-primary">
+                                    <!-- الحقول الأساسية -->
+                                    <optgroup label="الحقول القياسية">
+                                        <option value="name" {% if suggested == 'name' %}selected{% endif %}>الاسم الكامل (Name)</option>
+                                        <option value="phone" {% if suggested == 'phone' %}selected{% endif %}>رقم الهاتف / الجوال (Phone)</option>
+                                        <option value="email" {% if suggested == 'email' %}selected{% endif %}>البريد الإلكتروني (Email)</option>
+                                        <option value="company" {% if suggested == 'company' %}selected{% endif %}>الشركة / المنشأة (Company)</option>
+                                        <option value="job_title" {% if suggested == 'job_title' %}selected{% endif %}>المسمى الوظيفي (Job Title)</option>
+                                        <option value="notes" {% if suggested == 'notes' %}selected{% endif %}>ملاحظات وتفاصيل (Notes)</option>
+                                        <option value="stage" {% if suggested == 'stage' %}selected{% endif %}>مرحلة البيع (Stage)</option>
+                                        <option value="priority" {% if suggested == 'priority' %}selected{% endif %}>درجة الأولوية (Priority)</option>
+                                    </optgroup>
+
+                                    <!-- الحقول المخصصة -->
+                                    <optgroup label="الحقول المخصصة (JSONB)">
+                                        <option value="custom_fields:{{ header }}"
+                                                {% if suggested.startswith('custom_fields:') %}selected{% endif %}>
+                                            حفظ كحقل مخصص: {{ header }}
+                                        </option>
+                                    </optgroup>
+
+                                    <!-- خيار التجاهل -->
+                                    <optgroup label="إجراءات">
+                                        <option value="ignore" {% if suggested == 'ignore' %}selected{% endif %}>تجاهل هذا العمود (Ignore)</option>
+                                    </optgroup>
+                                </select>
+                            </td>
+
+                            <!-- عينة من أول 2 صفوف للتأكد -->
+                            <td class="text-base-content/60 font-mono truncate max-w-xs">
+                                {% set samples = [] %}
+                                {% for row in preview.sample_rows %}
+                                    {% if row.get(header) %}
+                                        {% set _ = samples.append(row.get(header)) %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if samples %}
+                                    {{ samples[:2]|join(" ، ") }}
+                                {% else %}
+                                    <span class="italic text-base-content/30">(فارغ في العينة)</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- بطاقة الفحص المسبق لجودة البيانات والخيارات التفاعلية للعميل (Pre-flight Data Quality Inspection) -->
+        {% if preview.invalid_rows_count and preview.invalid_rows_count > 0 %}
+        <div class="border border-warning/30 bg-warning/5 rounded-2xl p-4.5 space-y-3.5 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-warning/20 text-warning flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm text-base-content flex items-center gap-2">
+                            <span>فحص جودة الملف: تم رصد صفوف غير مكتملة</span>
+                            <span class="badge badge-warning badge-sm font-bold"><bdi dir="ltr" class="font-mono tabular-nums">{{ preview.invalid_rows_count }}</bdi> صف</span>
+                        </h4>
+                        <p class="text-xs text-base-content/70 mt-0.5">
+                            من إجمالي <strong>{{ preview.total_file_rows }}</strong> صفاً في الملف، وجدنا <strong>{{ preview.valid_rows_count }}</strong> صفاً سليماً جاهزاً و <strong>{{ preview.invalid_rows_count }}</strong> صفاً ينقصه اسم أو وسيلة تواصل.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- شارات إحصائية سريعة -->
+                <div class="flex items-center gap-1.5 shrink-0 text-xs">
+                    <span class="badge badge-success badge-sm gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <bdi dir="ltr" class="font-mono tabular-nums">{{ preview.valid_rows_count }}</bdi> سليم
+                    </span>
+                    <span class="badge badge-error badge-sm gap-1 text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        <bdi dir="ltr" class="font-mono tabular-nums">{{ preview.invalid_rows_count }}</bdi> معطوب
+                    </span>
+                </div>
+            </div>
+
+            <!-- خيارات التعامل مع السطور المعطوبة (3 خيارات واضحة للمستخدم) -->
+            <div class="pt-2 border-t border-warning/20">
+                <label class="block text-xs font-bold text-base-content mb-2">
+                    كيف تحب أن يتعامل النظام مع السطور غير المكتملة؟
+                </label>
+                <div class="grid grid-cols-1 gap-2.5 text-xs">
+                    <!-- الخيار 1: استيراد السليم وتوليد ملف بالأخطاء (موصى به) -->
+                    <label class="flex items-start gap-3 p-2.5 rounded-xl border border-warning/30 bg-base-100 hover:border-primary cursor-pointer transition-all">
+                        <input type="radio" name="error_handling_strategy" value="import_and_download_errors" checked class="radio radio-primary radio-xs mt-0.5">
+                        <div class="space-y-0.5">
+                            <span class="font-bold text-base-content block">
+                                (موصى به) استيراد الـ {{ preview.valid_rows_count }} سطراً السليمة، وتوليد ملف CSV بالسطور المرفوضة لتحميلها وإصلاحها
+                            </span>
+                            <span class="text-base-content/60 text-[11px] block">
+                                يتيح لفريقك بدء العمل فوراً على السجلات السليمة، وتنزيل ملف بالأخطاء مسبباً للإصلاح السريع.
+                            </span>
+                        </div>
+                    </label>
+
+                    <!-- الخيار 2: استيراد السليم وتجاهل المعطوب نهائياً -->
+                    <label class="flex items-start gap-3 p-2.5 rounded-xl border border-base-content/10 bg-base-100 hover:border-base-content/30 cursor-pointer transition-all">
+                        <input type="radio" name="error_handling_strategy" value="import_and_ignore" class="radio radio-primary radio-xs mt-0.5">
+                        <div class="space-y-0.5">
+                            <span class="font-bold text-base-content block">
+                                استيراد الـ {{ preview.valid_rows_count }} سطراً السليمة فقط وتجاهل السطور المعطوبة نهائياً
+                            </span>
+                            <span class="text-base-content/60 text-[11px] block">
+                                سيتم إدخال البيانات المكتملة دون حفظ أو توليد ملف بالسطور المرفوضة.
+                            </span>
+                        </div>
+                    </label>
+
+                    <!-- الخيار 3: إلغاء العملية لمراجعة الملف الأصلي -->
+                    <label class="flex items-start gap-3 p-2.5 rounded-xl border border-base-content/10 bg-base-100 hover:border-error/50 cursor-pointer transition-all">
+                        <input type="radio" name="error_handling_strategy" value="abort" class="radio radio-error radio-xs mt-0.5">
+                        <div class="space-y-0.5">
+                            <span class="font-bold text-error block">
+                                إلغاء عملية الاستيراد لمراجعة وتعديل الملف الأصلي بنفسي أولاً
+                            </span>
+                            <span class="text-base-content/60 text-[11px] block">
+                                لن يتم إدخال أي سجل في قاعدة البيانات وستتمكن من تعديل الملف وإعادة رفعه لاحقاً.
+                            </span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- عينة من أسباب رفض السطور -->
+            {% if preview.sample_invalid_reasons %}
+            <div class="pt-2 border-t border-warning/15">
+                <span class="text-[11px] font-semibold text-base-content/70 block mb-1">عينة من المشاكل المرصودة في الملف:</span>
+                <ul class="list-disc list-inside text-[11px] font-mono text-warning/90 space-y-0.5">
+                    {% for rsn in preview.sample_invalid_reasons[:3] %}
+                    <li>{{ rsn }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <!-- حالة خلو الملف من أي أخطاء (ملف مثالي 100%) -->
+        <div class="border border-success/30 bg-success/5 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm text-xs">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-success/20 text-success flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-bold text-success block">فحص جودة الملف: جميع البيانات سليمة وجاهزة!</span>
+                    <span class="text-base-content/60 text-[11px] block">تم التحقق من {{ preview.total_file_rows }} سطراً وجميعها مستوفية لشروط البيانات الأساسية بنسبة 100%.</span>
+                </div>
+            </div>
+            <input type="hidden" name="error_handling_strategy" value="import_and_download_errors">
+            <span class="badge badge-success badge-sm font-bold"><bdi dir="ltr" class="font-mono tabular-nums">{{ preview.total_file_rows }}</bdi> سليم</span>
+        </div>
+        {% endif %}
+
+        <!-- إعدادات وقواعد الاستيراد الإضافية -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-base-200/40 p-4 rounded-2xl border border-base-content/10 text-xs">
+            <!-- سياسة التعامل مع التكرارات -->
+            <div>
+                <label class="font-bold text-base-content mb-1.5 block">
+                    سياسة التعامل مع السجلات المكررة:
+                </label>
+                <div class="flex flex-col gap-2 mt-2">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="duplicate_policy" value="skip" checked class="radio radio-primary radio-xs">
+                        <span class="font-medium text-base-content">تخطي المكرر (Skip)</span>
+                        <span class="text-base-content/50 text-[11px]">- عدم استيراد السجل إذا كان الهاتف أو البريد موجوداً</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="duplicate_policy" value="update" class="radio radio-primary radio-xs">
+                        <span class="font-medium text-base-content">تحديث المكرر (Update)</span>
+                        <span class="text-base-content/50 text-[11px]">- تحديث بيانات العميل الموجود ودمج الحقول المخصصة</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- المرحلة الافتراضية للعملاء المستوردين -->
+            <div>
+                <label class="font-bold text-base-content mb-1.5 block">
+                    المرحلة الافتراضية في مسار المبيعات:
+                </label>
+                <select name="default_stage" class="select select-bordered select-sm w-full rounded-xl text-xs mt-1">
+                    <option value="lead" selected>عميل محتمل جديد (Lead)</option>
+                    <option value="qualified">مؤهل ومهتم (Qualified)</option>
+                    <option value="proposal">عرض سعر (Proposal)</option>
+                    <option value="negotiation">قيد التفاوض (Negotiation)</option>
+                    <option value="won">صفقة ناجحة (Won)</option>
+                    <option value="lost">صفقة خاسرة (Lost)</option>
+                </select>
+                <p class="text-[11px] text-base-content/50 mt-1.5">
+                    تُطبق في حال لم يحتوي الملف على عمود محدد للمرحلة، أو كانت خانة المرحلة فارغة.
+                </p>
+            </div>
+        </div>
+        </div>
+
+        <!-- أزرار الإجراء الثابتة في الأسفل (Sticky Footer) -->
+        <div class="shrink-0 p-4 px-6 border-t border-base-content/10 bg-base-100/95 backdrop-blur flex items-center justify-between z-10">
+            <button type="button" class="btn btn-ghost rounded-xl text-sm" onclick="import_modal.close()">
+                إلغاء
+            </button>
+
+            <div class="flex items-center gap-3">
+                <div id="import-confirm-indicator" class="htmx-indicator flex items-center gap-2 text-xs text-primary font-medium">
+                    <span class="loading loading-spinner loading-sm"></span>
+                    <span>جارٍ إرسال المهمة لطابور المعالجة...</span>
+                </div>
+
+                <button type="submit"
+                        id="start-import-btn"
+                        hx-disabled-elt="this"
+                        class="btn btn-primary rounded-xl gap-2 shadow-lg shadow-primary/20 px-6 text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span>بدء الاستيراد في الخلفية</span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

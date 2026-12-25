@@ -1,0 +1,556 @@
+{% extends "base.html" %}
+{% from "macros/avatar.html" import render_avatar %}
+
+{% block title %}{{ _('profile_page_title') }} — {{ _('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto pb-28 sm:pb-12">
+    <!-- 1. ترويسة الصفحة: العنوان والوصف العام -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="badge badge-primary badge-outline badge-sm font-mono">{{ _('profile_badge_subtitle') }}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content tracking-tight">
+                {{ _('profile_page_title') }}
+            </h1>
+            <p class="text-xs sm:text-sm text-base-content/60 mt-1">
+                {{ _('profile_page_desc') }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="/" class="btn btn-ghost btn-sm rounded-xl gap-2 text-xs">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span>{{ _('nav_dashboard') }}</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. كارت الهوية والملف التعريفي (Profile Hero Card) -->
+    {% set role_info = role_metadata[current_user.role] if role_metadata and current_user.role in role_metadata else {"label": current_user.role.value, "badge_class": "badge-ghost"} %}
+    <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="flex items-center gap-4 sm:gap-5 min-w-0">
+            <!-- صورة الملف الشخصي الفيكتورية (Profile Silhouette Avatar) -->
+            {{ render_avatar(current_user, size='w-16 h-16 sm:w-20 sm:h-20 rounded-3xl') }}
+
+            <div class="space-y-1.5 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-xl sm:text-2xl font-black text-base-content tracking-tight truncate">
+                        {{ current_user.full_name or current_user.email.split('@')[0] }}
+                    </h2>
+                    <span class="badge badge-xs badge-outline badge-primary font-bold">{{ _('badge_you') }}</span>
+                    <span class="badge {{ role_info.badge_class }} badge-sm font-bold">{{ role_info.label }}</span>
+                    {% if current_user.is_active %}
+                        <span class="badge badge-success badge-sm font-bold gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                            <span>{{ _('status_active') }}</span>
+                        </span>
+                    {% else %}
+                        <span class="badge badge-error badge-sm font-bold">{{ _('status_inactive') }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-xs sm:text-sm text-base-content/60 font-mono" dir="ltr">
+                    {{ current_user.email }}
+                </div>
+                <div class="text-[11px] text-base-content/40 flex items-center gap-1 font-mono" dir="ltr">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>{{ _('col_joined') }}: {{ current_user.created_at.strftime('%Y-%m-%d') if current_user.created_at else '' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- مؤشر سريع لحجم المهام المسندة -->
+        <div class="flex items-center gap-3 bg-base-200/50 p-3 sm:p-4 rounded-2xl border border-base-content/5 shrink-0">
+            <div class="text-center px-2">
+                <span class="text-[11px] text-base-content/50 block font-semibold">{{ _('my_assigned_deals') }}</span>
+                <span class="text-lg sm:text-xl font-black font-mono text-secondary">{{ workload.deals_count }}</span>
+            </div>
+            <div class="divider divider-horizontal my-0"></div>
+            <div class="text-center px-2">
+                <span class="text-[11px] text-base-content/50 block font-semibold">{{ _('my_assigned_tickets') }}</span>
+                <span class="text-lg sm:text-xl font-black font-mono text-warning">{{ workload.tickets_count }}</span>
+            </div>
+            <div class="divider divider-horizontal my-0"></div>
+            <div class="text-center px-2">
+                <span class="text-[11px] text-base-content/50 block font-semibold">{{ _('my_owned_contacts') }}</span>
+                <span class="text-lg sm:text-xl font-black font-mono text-primary">{{ workload.contacts_count }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. شبكة الأقسام التفاعلية (2 أعمدة متجاوبة) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- العمود الأيمن: تعديل البيانات وكلمة المرور والأمان (7 أعمدة) -->
+        <div class="lg:col-span-7 space-y-6">
+            <!-- 0. الصورة الشخصية (Profile Photo Upload) -->
+            <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-base-200">
+                    <div>
+                        <h3 class="font-bold text-base text-base-content">{{ _('section_avatar_title') }}</h3>
+                        <p class="text-xs text-base-content/60 mt-0.5">{{ _('section_avatar_desc') }}</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <form id="profile-avatar-form"
+                      hx-post="/profile/avatar"
+                      hx-target="#avatar-preview-container"
+                      hx-swap="outerHTML"
+                      hx-encoding="multipart/form-data"
+                      hx-indicator="#profile-avatar-spinner"
+                      hx-disabled-elt="find button[type='submit']"
+                      class="space-y-4">
+                    {% include "auth/partials/avatar_preview.html" %}
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                        <input type="file"
+                               name="avatar"
+                               id="avatar-file-input"
+                               accept="image/png, image/jpeg, image/webp"
+                               required
+                               class="file-input file-input-bordered file-input-sm rounded-xl w-full text-xs bg-base-200/50" />
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div id="profile-avatar-spinner" class="htmx-indicator flex items-center gap-2 text-xs text-primary font-medium">
+                                <span class="loading loading-spinner loading-xs"></span>
+                            </div>
+                            <button type="submit" hx-disabled-elt="this" class="btn btn-secondary btn-sm rounded-xl px-4 font-bold shadow-md shadow-secondary/20">
+                                {{ _('btn_upload_avatar') }}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 1. تعديل البيانات الشخصية -->
+            <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-base-200">
+                    <div>
+                        <h3 class="font-bold text-base text-base-content">{{ _('section_personal_info') }}</h3>
+                        <p class="text-xs text-base-content/60 mt-0.5">{{ _('section_personal_info_desc') }}</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div id="profile-info-alert"></div>
+
+                <form id="profile-info-form"
+                      hx-patch="/profile/info"
+                      hx-target="#profile-info-alert"
+                      hx-indicator="#profile-info-spinner"
+                      hx-disabled-elt="find button[type='submit']"
+                      class="space-y-4">
+                    <div class="space-y-1">
+                        <label class="label py-0">
+                            <span class="label-text text-xs font-bold">{{ _('member_full_name') }}</span>
+                        </label>
+                        <input type="text"
+                               name="full_name"
+                               id="profile-fullname-input"
+                               value="{{ current_user.full_name or '' }}"
+                               placeholder="{{ _('profile_name_placeholder') }}"
+                               class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary transition-all" />
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="label py-0">
+                                <span class="label-text text-xs font-bold">{{ _('member_email') }}</span>
+                            </label>
+                            <input type="email"
+                                   value="{{ current_user.email }}"
+                                   disabled
+                                   class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/80 text-base-content/60 font-mono cursor-not-allowed" dir="ltr" />
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="label py-0">
+                                <span class="label-text text-xs font-bold">{{ _('col_role') }}</span>
+                            </label>
+                            <div class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/80 flex items-center justify-between text-base-content/70">
+                                <span>{{ role_info.label }}</span>
+                                <span class="badge {{ role_info.badge_class }} badge-xs font-bold">{{ current_user.role.value }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <div id="profile-info-spinner" class="htmx-indicator flex items-center gap-2 text-xs text-primary font-medium">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            <span>{{ _('saving_changes') }}</span>
+                        </div>
+                        <button type="submit" hx-disabled-elt="this" class="btn btn-primary btn-sm rounded-xl px-5 font-bold shadow-md shadow-primary/20 ms-auto">
+                            {{ _('btn_save') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2. الأمان وتغيير كلمة المرور -->
+            <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-base-200">
+                    <div>
+                        <h3 class="font-bold text-base text-base-content">{{ _('section_security') }}</h3>
+                        <p class="text-xs text-base-content/60 mt-0.5">{{ _('section_security_desc') }}</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-2xl bg-warning/10 text-warning flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div id="profile-password-alert"></div>
+
+                <form id="profile-password-form"
+                      hx-post="/profile/password"
+                      hx-target="#profile-password-alert"
+                      hx-indicator="#profile-password-spinner"
+                      hx-disabled-elt="find button[type='submit']"
+                      class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label class="label py-0">
+                            <span class="label-text text-xs font-bold">{{ _('label_current_password') }}</span>
+                        </label>
+                        <input type="password"
+                               name="current_password"
+                               required
+                               placeholder="••••••••"
+                               class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary font-mono transition-all" dir="ltr" />
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="label py-0">
+                                <span class="label-text text-xs font-bold">{{ _('label_new_password') }}</span>
+                            </label>
+                            <input type="password"
+                                   name="new_password"
+                                   required
+                                   minlength="8"
+                                   placeholder="••••••••"
+                                   class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary font-mono transition-all" dir="ltr" />
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="label py-0">
+                                <span class="label-text text-xs font-bold">{{ _('label_confirm_password') }}</span>
+                            </label>
+                            <input type="password"
+                                   name="confirm_password"
+                                   required
+                                   minlength="8"
+                                   placeholder="••••••••"
+                                   class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/50 focus:bg-base-100 focus:input-primary font-mono transition-all" dir="ltr" />
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-base-content/50 leading-relaxed">
+                        {{ _('password_requirements_text') }}
+                    </p>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <div id="profile-password-spinner" class="htmx-indicator flex items-center gap-2 text-xs text-primary font-medium">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            <span>{{ _('saving_changes') }}</span>
+                        </div>
+                        <button type="submit" hx-disabled-elt="this" class="btn btn-warning btn-sm rounded-xl px-5 font-bold shadow-md shadow-warning/20 ms-auto">
+                            {{ _('btn_change_password') }}
+                        </button>
+                    </div>
+                </form>
+
+                <!-- قسم المصادقة الثنائية (2FA) -->
+                {% include "auth/partials/two_factor_card.html" %}
+
+                <!-- قسم الجلسات النشطة والأجهزة الأخرى -->
+                <div class="pt-4 border-t border-base-200/80 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <span class="font-bold text-xs text-base-content block">{{ _('sessions_info_text') }}</span>
+                            <span class="text-[11px] text-base-content/50 block font-mono">Sessions store: Redis Cache Cluster</span>
+                        </div>
+                        <button type="button"
+                                onclick="document.getElementById('revoke-sessions-modal').showModal()"
+                                class="btn btn-ghost btn-xs text-error hover:bg-error/10 border border-error/20 rounded-xl px-3 font-semibold shrink-0">
+                            {{ _('btn_revoke_other_sessions') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- العمود الأيسر: الإحصائيات والتفضيلات والمهام (5 أعمدة) -->
+        <div class="lg:col-span-5 space-y-6">
+            <!-- 1. مؤشرات الأداء وحجم العمل (Workload Capacity) -->
+            <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-base-200">
+                    <div>
+                        <h3 class="font-bold text-base text-base-content">{{ _('section_workload') }}</h3>
+                        <p class="text-xs text-base-content/60 mt-0.5">{{ _('section_workload_desc') }}</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- شريط الطاقة الاستيعابية -->
+                <div class="p-3 bg-base-200/50 rounded-2xl border border-base-content/5 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-base-content/60 font-medium">{{ _('occupancy_level') }}:</span>
+                        <span class="font-bold font-mono text-[11px] {% if workload.workload_level == 'high' %}text-error{% elif workload.workload_level == 'medium' %}text-warning{% else %}text-success{% endif %}">
+                            {% if workload.workload_level == 'high' %}{{ _('occupancy_full') }} ({{ workload.total_tasks }}){% elif workload.workload_level == 'medium' %}{{ _('occupancy_balanced') }} ({{ workload.total_tasks }}){% else %}{{ _('occupancy_available') }} ({{ workload.total_tasks }}){% endif %}
+                        </span>
+                    </div>
+
+                    <div class="w-full bg-base-300 h-2 rounded-full overflow-hidden">
+                        {% set bar_pct = [workload.total_tasks * 5, 100] | min %}
+                        <div class="h-full rounded-full transition-all duration-300 {% if workload.workload_level == 'high' %}bg-error{% elif workload.workload_level == 'medium' %}bg-warning{% else %}bg-success{% endif %}" {{ ('style="width: ' ~ (bar_pct|string) ~ '%;"') | safe }}></div>
+                    </div>
+                </div>
+
+                <!-- أحدث التذاكر المكلف بها -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-base-content/70">
+                        <span>{{ _('quick_tickets_list') }}</span>
+                        <a href="/tickets" class="text-primary hover:underline font-normal text-[11px]">{{ _('view_details') }}</a>
+                    </div>
+                    {% if workload.tickets and workload.tickets|length > 0 %}
+                        <div class="space-y-1.5 max-h-40 overflow-y-auto pe-1">
+                            {% for t in workload.tickets[:4] %}
+                            <a href="/tickets" class="p-2.5 rounded-xl bg-base-200/40 hover:bg-base-200/70 border border-base-200 flex items-center justify-between text-xs transition-colors block">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="font-mono text-base-content/40 font-bold">#{{ t.id }}</span>
+                                    <span class="font-bold text-base-content truncate">{{ t.subject }}</span>
+                                </div>
+                                <span class="badge badge-ghost badge-xs shrink-0">{{ t.status.value }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-xs text-base-content/40 py-2 text-center bg-base-200/30 rounded-xl">{{ _('no_assigned_tickets') }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- أحدث الصفقات المكلف بها -->
+                <div class="space-y-2 pt-2 border-t border-base-200">
+                    <div class="flex items-center justify-between text-xs font-bold text-base-content/70">
+                        <span>{{ _('quick_deals_list') }}</span>
+                        <a href="/pipeline" class="text-secondary hover:underline font-normal text-[11px]">{{ _('view_details') }}</a>
+                    </div>
+                    {% if workload.deals and workload.deals|length > 0 %}
+                        <div class="space-y-1.5 max-h-40 overflow-y-auto pe-1">
+                            {% for d in workload.deals[:4] %}
+                            <a href="/pipeline" class="p-2.5 rounded-xl bg-base-200/40 hover:bg-base-200/70 border border-base-200 flex items-center justify-between text-xs transition-colors block">
+                                <span class="font-bold text-base-content truncate">{{ d.title }}</span>
+                                <span class="font-mono font-bold text-secondary shrink-0">{{ d.value|int }} {{ d.currency }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-xs text-base-content/40 py-2 text-center bg-base-200/30 rounded-xl">{{ _('no_assigned_deals') }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 2. تفضيلات الواجهة والمظهر (Preferences) -->
+            <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-base-200">
+                    <div>
+                        <h3 class="font-bold text-base text-base-content">{{ _('section_preferences') }}</h3>
+                        <p class="text-xs text-base-content/60 mt-0.5">{{ _('section_preferences_desc') }}</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-2xl bg-info/10 text-info flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- محول اللغة -->
+                    {% set current_loc = get_locale() %}
+                    <a href="/set-locale?lang={{ 'en' if current_loc == 'ar' else 'ar' }}"
+                       class="p-3.5 rounded-2xl bg-base-200/50 hover:bg-base-200 border border-base-content/10 flex items-center justify-between transition-all">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                                </svg>
+                            </div>
+                            <div class="text-start">
+                                <span class="font-bold text-xs text-base-content block">{{ 'اللغة' if current_loc == 'ar' else 'Language' }}</span>
+                                <span class="text-[11px] text-base-content/50 block">{{ 'العربية (RTL)' if current_loc == 'ar' else 'English (LTR)' }}</span>
+                            </div>
+                        </div>
+                        <span class="badge badge-sm badge-outline font-bold">{{ 'English' if current_loc == 'ar' else 'العربية' }}</span>
+                    </a>
+
+                    <!-- محول الوضع النهاري / الليلي -->
+                    <button type="button"
+                            onclick="toggleTheme()"
+                            class="p-3.5 rounded-2xl bg-base-200/50 hover:bg-base-200 border border-base-content/10 flex items-center justify-between transition-all text-start">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="font-bold text-xs text-base-content block">{{ _('theme_toggle_title') }}</span>
+                                <span class="text-[11px] text-base-content/50 block font-mono">Nexus Theme</span>
+                            </div>
+                        </div>
+                        <span class="badge badge-sm badge-neutral font-mono font-bold">{{ _('btn_edit') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. اشتراك التقويم التفاعلي (iCalendar RFC 5545 Feed) -->
+            <div class="bg-base-100 rounded-3xl border border-base-content/10 shadow-xs p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-base-200">
+                    <div>
+                        <h3 class="font-bold text-base text-base-content">خلاصة تقويم المبيعات والمهام</h3>
+                        <p class="text-xs text-base-content/60 mt-0.5">مزامنة مواعيد المتابعات وتذاكر الدعم مباشرة مع هاتفك عبر معيار RFC 5545</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="space-y-1.5">
+                        <label class="label py-0">
+                            <span class="label-text text-xs font-bold text-base-content">رابط الاشتراك المباشر (.ics / Webcal):</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="text"
+                                   readonly
+                                   id="profile-cal-feed-input"
+                                   value="{{ request.base_url }}calendar/feed/{{ calendar_token }}.ics"
+                                   class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/50 font-mono text-base-content/80"
+                                   dir="ltr" />
+                            <button type="button"
+                                    data-copy-text="{{ request.base_url }}calendar/feed/{{ calendar_token }}.ics"
+                                    data-copy-label="رابط التقويم"
+                                    class="btn btn-sm btn-secondary rounded-xl shrink-0 gap-1.5 font-bold shadow-xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                <span>نسخ</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-base-content/50 leading-relaxed">
+                        يتوافق هذا الرابط تلقائياً مع Apple Calendar (iPhone/Mac) و Google Calendar و Microsoft Outlook دون الحاجة لكلمة مرور، ويتم تحديثه لحظياً مع كل صفقة أو تذكرة جديدة تسند إليك.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- حاوية النوافذ المنبثقة للمصادقة الثنائية (2FA Modals Container) -->
+    <div id="twofa-modal-container"></div>
+
+    <!-- نافذة تأكيد إلغاء المصادقة الثنائية (Disable 2FA Confirmation Modal) -->
+    <dialog id="disable-2fa-modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box bg-base-100 rounded-3xl border border-base-content/10 shadow-2xl p-6 sm:p-7 max-w-sm w-full space-y-4">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 text-error">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <h3 class="font-bold text-base text-base-content">{{ _('twofa_disable_modal_title') }}</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('disable-2fa-modal').close()" class="btn btn-ghost btn-circle btn-xs text-base-content/50 hover:text-base-content" aria-label="إغلاق">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-base-content/60 leading-relaxed">
+                {{ _('twofa_disable_modal_desc') }}
+            </p>
+            <div id="disable-2fa-alert"></div>
+            <form hx-post="/profile/2fa/disable"
+                  hx-target="#twofa-card"
+                  hx-swap="outerHTML"
+                  hx-indicator="#disable-2fa-spinner"
+                  class="space-y-3">
+                <div class="space-y-1">
+                    <label class="label py-0" for="disable-2fa-pwd">
+                        <span class="label-text text-xs font-bold">{{ _('label_current_password') }}</span>
+                    </label>
+                    <input type="password"
+                           name="current_password"
+                           id="disable-2fa-pwd"
+                           required
+                           placeholder="••••••••"
+                           class="input input-sm input-bordered w-full rounded-xl text-xs bg-base-200/50 font-mono" dir="ltr" />
+                </div>
+                <div class="modal-action pt-2 flex items-center justify-between">
+                    <button type="button" onclick="document.getElementById('disable-2fa-modal').close()" class="btn btn-ghost btn-sm rounded-xl text-xs font-medium">
+                        {{ _('btn_cancel') }}
+                    </button>
+                    <button type="submit" hx-disabled-elt="this" class="btn btn-error btn-sm rounded-xl px-4 font-bold text-xs gap-1.5 shadow-sm">
+                        <span>{{ _('twofa_confirm_disable_btn') }}</span>
+                        <span id="disable-2fa-spinner" class="htmx-indicator loading loading-spinner loading-xs text-white"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- نافذة تأكيد إنهاء وتسجيل الخروج من الجلسات والأجهزة الأخرى -->
+    <dialog id="revoke-sessions-modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box rounded-3xl border border-base-content/10 shadow-2xl p-6 max-w-md bg-base-100">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-base-content">{{ _('btn_revoke_other_sessions') }}</h3>
+                    <p class="text-xs text-base-content/60 mt-0.5">Sessions store: Redis Cache Cluster</p>
+                </div>
+            </div>
+            <p class="text-sm text-base-content/80 mb-6 leading-relaxed">
+                {{ _('confirm_revoke_sessions_prompt') }}
+            </p>
+            <div class="modal-action flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('revoke-sessions-modal').close()" class="btn btn-ghost rounded-xl">
+                    {{ _('btn_cancel') }}
+                </button>
+                <button type="button"
+                        hx-post="/profile/revoke-other-sessions"
+                        hx-swap="none"
+                        hx-disabled-elt="this"
+                        onclick="document.getElementById('revoke-sessions-modal').close()"
+                        class="btn btn-error text-white rounded-xl gap-2 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    {{ _('btn_revoke_other_sessions') }}
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>{{ _('close') }}</button></form>
+    </dialog>
+</div>
+{% endblock %}

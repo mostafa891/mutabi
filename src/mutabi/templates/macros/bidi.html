@@ -1,0 +1,61 @@
+{# ==============================================================================
+   Mutabi BiDi & Directional Formatting Macros (Jinja2)
+   - Protects phone numbers (+966..., +20...) from reversing in RTL
+   - Protects compound reference codes (#TCK-102, DL-2026-001) from flipping dashes
+   - Ensures Latin currencies (SAR, USD, AED) format cleanly with font-mono
+============================================================================== #}
+
+{# 1. Format Reference Codes (#TCK-102, DL-2026-001) #}
+{% macro bidi_code(code, extra_class="") %}
+{% if code is not none and code != '' %}
+<span class="inline-flex items-center {{ extra_class }}" dir="ltr">
+    <bdi dir="ltr" class="font-mono tabular-nums">{{ code }}</bdi>
+</span>
+{% endif %}
+{% endmacro %}
+
+{# 2. Format Phone Numbers (+966 50 123 4567) #}
+{% macro bidi_phone(phone, extra_class="") %}
+{% if phone %}
+<span class="inline-flex items-center {{ extra_class }}" dir="ltr">
+    <bdi dir="ltr" class="font-mono tabular-nums">{{ phone }}</bdi>
+</span>
+{% else %}
+<span class="text-base-content/40">—</span>
+{% endif %}
+{% endmacro %}
+
+{# 3. Format Currency and Numbers ($ 25,000 / 50,000 SAR) #}
+{% macro bidi_currency(value, currency="SAR", extra_class="", decimals=none) %}
+{% if value is none or value == '' or value is sameas true or value is sameas false %}
+    {% set formatted_val = "0" %}
+{% elif value is number %}
+    {% if decimals is not none %}
+        {% set fmt = "{:,." ~ decimals ~ "f}" %}
+        {% set formatted_val = fmt.format(value) %}
+    {% else %}
+        {% set formatted_val = "{:,.2f}".format(value) if (value | float) % 1 != 0 else "{:,.0f}".format(value) %}
+    {% endif %}
+{% else %}
+    {% set formatted_val = value %}
+{% endif %}
+<bdi dir="ltr" class="font-mono tabular-nums inline-flex items-center gap-1 {{ extra_class }}">
+    <span>{{ formatted_val }}</span>
+    {% if currency %}
+    <span class="text-[10px] text-base-content/70 font-semibold uppercase">{{ currency }}</span>
+    {% endif %}
+</bdi>
+{% endmacro %}
+
+{# 4. Direction-Aware Navigation Arrow (replaces hardcoded ← / →) #}
+{% macro nav_arrow(direction="forward", extra_class="w-3.5 h-3.5") %}
+{% if direction == "forward" %}
+<svg xmlns="http://www.w3.org/2000/svg" class="{{ extra_class }} rtl:rotate-180 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+</svg>
+{% else %}
+<svg xmlns="http://www.w3.org/2000/svg" class="{{ extra_class }} rtl:rotate-180 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+</svg>
+{% endif %}
+{% endmacro %}

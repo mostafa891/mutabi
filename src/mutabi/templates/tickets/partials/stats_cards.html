@@ -1,0 +1,76 @@
+<div id="ticket-stats-cards"
+     class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+
+    <!-- كارت التذاكر النشطة الكلية -->
+    <div class="bg-base-100 p-4 rounded-2xl border border-base-content/10 shadow-xs flex items-center justify-between">
+        <div class="space-y-1">
+            <span class="text-xs text-base-content/60 font-medium">{{ _('kpi_active_tickets') }}</span>
+            <div class="text-xl sm:text-2xl font-black text-base-content font-mono">{{ kpis.active_total }}</div>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-base-200 text-base-content/70 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- كارت التذاكر المفتوحة -->
+    <div class="bg-base-100 p-4 rounded-2xl border border-base-content/10 shadow-xs flex items-center justify-between">
+        <div class="space-y-1">
+            <span class="text-xs text-base-content/60 font-medium">{{ _('kpi_tickets_open') }}</span>
+            <div class="text-xl sm:text-2xl font-black text-primary font-mono">{{ kpis.open_count }}</div>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- كارت قيد العمل -->
+    <div class="bg-base-100 p-4 rounded-2xl border border-base-content/10 shadow-xs flex items-center justify-between">
+        <div class="space-y-1">
+            <span class="text-xs text-base-content/60 font-medium">{{ _('status_in_progress') }}</span>
+            <div class="text-xl sm:text-2xl font-black text-secondary font-mono">{{ kpis.in_progress_count }}</div>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- كارت المتأخرة عن SLA -->
+    <div class="bg-base-100 p-4 rounded-2xl border {% if kpis.overdue_count > 0 %}border-error/40 bg-error/5{% else %}border-base-content/10{% endif %} shadow-xs flex items-center justify-between">
+        <div class="space-y-1">
+            <span class="text-xs {% if kpis.overdue_count > 0 %}text-error font-bold{% else %}text-base-content/60 font-medium{% endif %}">{{ _('filter_overdue_sla') }}</span>
+            <div class="text-xl sm:text-2xl font-black {% if kpis.overdue_count > 0 %}text-error animate-pulse{% else %}text-base-content{% endif %} font-mono">
+                {{ kpis.overdue_count }}
+            </div>
+        </div>
+        <div class="w-10 h-10 rounded-xl {% if kpis.overdue_count > 0 %}bg-error text-white{% else %}bg-base-200 text-base-content/40{% endif %} flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- كارت تم الحل -->
+    <div class="bg-base-100 p-4 rounded-2xl border border-base-content/10 shadow-xs flex items-center justify-between col-span-2 lg:col-span-1">
+        <div class="space-y-1">
+            <span class="text-xs text-base-content/60 font-medium">{{ _('status_resolved') }}</span>
+            <div class="text-xl sm:text-2xl font-black text-success font-mono">{{ kpis.resolved_count }}</div>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+    </div>
+</div>
+
+{% if request and request.headers.get("HX-Request") %}
+<!-- تحديث شارات التبويبات تلقائياً عبر Out-of-band Swap -->
+<span id="tickets-active-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ kpis.total_all }}</span>
+<span id="tickets-trash-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ kpis.deleted_count }}</span>
+{% endif %}

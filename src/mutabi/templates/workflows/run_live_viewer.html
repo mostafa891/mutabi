@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}محاكي التدفق اللحظي: {{ workflow.name if workflow else 'جلسة مسار' }} #{{ run.id }} — {{ _('app_name') }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/vendor/drawflow.min.css">
+<link rel="stylesheet" href="/static/css/drawflow_theme.css?v={{ static_version }}">
+<link rel="stylesheet" href="/static/css/drawflow_live_theme.css?v={{ static_version }}">
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4" data-test="workflow-live-viewer-page">
+    <!-- كائن البيانات الخفي للمحاكي -->
+    <div id="live-runner-data"
+         class="hidden"
+         data-graph='{{ graph | tojson | safe }}'
+         data-step-logs='{{ step_logs | tojson | safe }}'
+         data-current-node-id="{{ run.current_node_id or '' }}"
+         data-status="{{ run.status.value }}">
+    </div>
+
+    <!-- 1. شريط التحكم والترويسة العلوي (Live Flow Header) -->
+    <div class="bg-base-100 p-4 rounded-3xl border border-base-content/10 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <a href="/workflows"
+               class="btn btn-ghost btn-sm btn-circle text-base-content/70 hover:text-base-content hover:bg-base-200"
+               title="العودة إلى المسارات">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+            </a>
+
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="badge badge-primary badge-outline badge-xs font-mono font-bold">Archify Live Flow</span>
+                    <h1 class="text-base sm:text-lg font-bold text-base-content">
+                        {{ workflow.name if workflow else 'جلسة تشغيل المسار' }}
+                    </h1>
+                    {% if run.status == run_statuses.COMPLETED %}
+                        <span class="badge badge-success badge-sm font-bold gap-1">اكتملت بنجاح</span>
+                    {% elif run.status == run_statuses.WAITING %}
+                        <span class="badge badge-warning badge-sm font-bold gap-1">معلقة في انتظار</span>
+                    {% elif run.status == run_statuses.RUNNING %}
+                        <span class="badge badge-primary badge-sm font-bold gap-1 animate-pulse">قيد التنفيذ اللحظي</span>
+                    {% elif run.status == run_statuses.FAILED %}
+                        <span class="badge badge-error badge-sm font-bold gap-1">فشلت</span>
+                    {% else %}
+                        <span class="badge badge-ghost badge-sm">{{ run.status.value }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-[11px] text-base-content/50 font-mono flex items-center gap-2 mt-0.5">
+                    <span>جلسة رقم: #{{ run.id }}</span>
+                    <span>•</span>
+                    <span>بدأت: {{ run.created_at.strftime('%Y-%m-%d %H:%M:%S') if run.created_at else '-' }}</span>
+                    {% if run.completed_at %}
+                    <span>•</span>
+                    <span class="text-success font-semibold">اكتملت: {{ run.completed_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- أزرار الإجراءات وشريط التحكم الزمني -->
+        <div class="flex items-center flex-wrap gap-2">
+            <!-- أزرار التحكم في التشغيل (Playback Controls) -->
+            <div class="join bg-base-200/60 p-0.5 rounded-2xl border border-base-content/10">
+                <button type="button" id="btn-step-prev" class="btn btn-ghost btn-xs join-item gap-1" title="الخطوة السابقة">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    <span>{{ _('btn_previous') }}</span>
+                </button>
+                <button type="button" id="btn-step-play" class="btn btn-primary btn-xs join-item font-bold px-3 gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <span>{{ _('btn_play_simulation') or 'تشغيل المحاكاة' }}</span>
+                </button>
+                <button type="button" id="btn-step-next" class="btn btn-ghost btn-xs join-item gap-1" title="الخطوة التالية">
+                    <span>{{ _('btn_next') }}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <span id="step-counter-text" class="text-xs font-bold text-base-content/70 px-2">خطوة <bdi dir="ltr" class="font-mono tabular-nums">0</bdi> من <bdi dir="ltr" class="font-mono tabular-nums">0</bdi></span>
+
+            <!-- زر إعادة المحاولة من الخطوة الفاشلة إن وُجد فشل -->
+            {% if run.status == run_statuses.FAILED %}
+            <form action="/workflows/runs/{{ run.id }}/retry" method="POST" class="inline">
+                <button type="submit" class="btn btn-xs btn-error text-error-content rounded-xl gap-1.5 shadow-sm font-bold">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>إعادة المحاولة من الخطوة الفاشلة</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- رسالة الخطأ إن وُجدت -->
+    {% if run.error_message %}
+    <div class="alert alert-error rounded-2xl text-xs py-2.5 shadow-xs">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>سبب التعثر: {{ run.error_message }}</span>
+    </div>
+    {% endif %}
+
+    <!-- 2. منطقة العمل التفاعلية (Canvas + Step Details Inspector) -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 min-h-[580px]">
+        <!-- الكانفاس الحي التفاعلي (3 أعمدة) -->
+        <div class="lg:col-span-3 bg-base-100 rounded-3xl border border-base-content/10 shadow-xs relative overflow-hidden min-h-[560px]">
+            <div id="drawflow-live-canvas" dir="ltr" class="w-full h-full min-h-[560px]" style="direction: ltr !important; text-align: left !important; background-image: radial-gradient(#dcdfe4 1.2px, transparent 1.2px); background-size: 24px 24px;"></div>
+
+            <!-- وسيلة إيضاح الحالات بأسلوب Archify -->
+            <div class="absolute bottom-4 start-4 bg-base-100/90 backdrop-blur-md p-2.5 rounded-2xl border border-base-content/10 shadow-md flex items-center gap-3 text-[11px] z-10">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success"></span> ناجحة</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span> جارية</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-warning"></span> معلقة</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-error"></span> متعثرة</span>
+            </div>
+        </div>
+
+        <!-- درج فحص الخطوة ومخرجات البيانات (عمود 1) -->
+        <div class="lg:col-span-1 space-y-3">
+            <div class="bg-base-100 p-4 rounded-3xl border border-base-content/10 shadow-xs">
+                <h3 class="text-xs font-bold text-base-content mb-3 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>تفاصيل الخطوة المحددة</span>
+                </h3>
+                <div id="live-step-inspector">
+                    <div class="py-12 text-center text-xs text-base-content/40">
+                        اختر خطوة من شريط التشغيل أو انقر فوق أي عقدة لاستعراض بياناتها.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/drawflow.min.js"></script>
+<script src="/static/js/workflow_live_runner.js?v={{ static_version }}"></script>
+{% endblock %}

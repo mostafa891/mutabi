@@ -1,0 +1,72 @@
+<!-- شاشة متابعة تقدم الاستيراد في الخلفية (Import Modal - Step 3: Real-time Progress) -->
+<div class="p-8 text-center"
+     hx-get="/contacts/import/status/{{ job_id }}"
+     hx-trigger="every 1s"
+     hx-target="#import-modal-body"
+     hx-swap="innerHTML">
+
+    <!-- أيقونة ورسوم متحركة لمعالجة المهمة -->
+    <div class="w-16 h-16 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4 animate-pulse">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+    </div>
+
+    <h3 class="text-xl font-bold text-base-content mb-1">
+        جارٍ معالجة واستيراد البيانات في الخلفية
+    </h3>
+    <p class="text-xs text-base-content/60 mb-6 max-w-md mx-auto">
+        المهمة تعمل الآن عبر معالج المهام الخلفية (ARQ Worker) خارج مسار المتصفح لضمان استقرار السيرفر وسرعة الأداء.
+    </p>
+
+    <!-- شريط التقدم اللحظي (Progress Bar) -->
+    <div class="max-w-md mx-auto space-y-3 mb-6">
+        <div class="relative w-full bg-base-200/80 rounded-full overflow-hidden p-0.5 border border-base-content/10">
+            <progress class="progress progress-primary w-full h-3 transition-all duration-300"
+                      value="{{ percent or 5 }}"
+                      max="100"></progress>
+        </div>
+        <div class="flex items-center justify-between text-xs font-mono">
+            <span class="flex items-center gap-1.5 text-base-content/70">
+                {% if status == 'queued' %}
+                <span class="inline-block w-2 h-2 rounded-full bg-warning animate-ping"></span>
+                <span class="font-medium">في طابور الانتظار (Queued)</span>
+                {% else %}
+                <span class="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                <span class="font-medium">قيد المعالجة (Processing)</span>
+                {% endif %}
+            </span>
+            <span class="font-black text-primary text-sm font-mono">
+                {{ percent or 5 }}%
+            </span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-base-content/50 font-mono">
+            <span>
+                {% if total_rows and total_rows > 0 %}
+                معالجة {{ processed or 0 }} من أصل {{ total_rows }} سجل
+                {% elif processed and processed > 0 %}
+                تمت معالجة {{ processed }} سجل
+                {% else %}
+                جارٍ قراءة الملف والتحقق من التكرارات...
+                {% endif %}
+            </span>
+            <span>معرف المهمة: #{{ job_id[:8] }}</span>
+        </div>
+    </div>
+
+    <!-- بطاقة توضيحية -->
+    <div class="bg-base-200/50 p-3 rounded-2xl border border-base-content/5 max-w-md mx-auto text-xs text-base-content/70 text-start flex items-start gap-2.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-info shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>
+            يمكنك إغلاق هذه النافذة بأمان ومتابعة عملك؛ ستستمر عملية الاستيراد في الخلفية وستجد شريط تنبيه أعلى صفحة العملاء لمتابعة الحالة في أي وقت.
+        </span>
+    </div>
+
+    <div class="mt-6 pt-4 border-t border-base-content/10">
+        <button type="button" class="btn btn-ghost btn-sm rounded-xl text-xs" onclick="import_modal.close()">
+            إغلاق النافذة والمتابعة لاحقاً
+        </button>
+    </div>
+</div>

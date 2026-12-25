@@ -1,0 +1,72 @@
+{% if active_import %}
+<div id="active-import-banner"
+     class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border shadow-xs transition-all duration-300 {% if active_import.status == 'completed' %}bg-success/10 border-success/30 text-success-content{% else %}bg-primary/5 border-primary/20 text-base-content{% endif %}">
+
+    <div class="flex items-center gap-3 min-w-0">
+        {% if active_import.status == 'completed' %}
+            <div class="w-9 h-9 rounded-xl bg-success text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-base-content">
+                    اكتملت عملية استيراد جهات الاتصال في الخلفية بنجاح!
+                </div>
+                <div class="text-[11px] text-base-content/60 truncate">
+                    تم تحديث جدول العملاء؛ يمكنك الاطلاع على تقرير النتائج أو تنزيل السجلات المرفوضة إن وجدت.
+                </div>
+            </div>
+        {% else %}
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-base-content flex items-center gap-2">
+                    <span>عملية استيراد CSV جارية في الخلفية</span>
+                    <span class="badge badge-primary badge-xs font-mono font-bold">{{ active_import.percent }}%</span>
+                </div>
+                <div class="text-[11px] text-base-content/60 truncate">
+                    {% if active_import.processed and active_import.processed > 0 %}
+                    تمت معالجة {{ active_import.processed }} سجل...
+                    {% else %}
+                    المهمة في طابور المعالجة الآمنة...
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+        <!-- زر فتح نافذة المتابعة أو عرض النتائج -->
+        <button type="button"
+                id="btn-resume-import"
+                class="btn {% if active_import.status == 'completed' %}btn-success text-white{% else %}btn-primary{% endif %} btn-xs sm:btn-sm rounded-xl text-xs gap-1.5 shadow-sm"
+                hx-get="/contacts/import/status/{{ active_import.job_id }}"
+                hx-target="#import-modal-body"
+                onclick="import_modal.showModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-1.943-9.542-7z" />
+            </svg>
+            <span>{% if active_import.status == 'completed' %}عرض التقرير{% else %}متابعة التقدم{% endif %}</span>
+        </button>
+
+        <!-- زر إخفاء التنبيه -->
+        <button type="button"
+                id="btn-dismiss-import"
+                class="btn btn-ghost btn-xs btn-circle text-base-content/40 hover:text-base-content"
+                hx-delete="/contacts/import/dismiss/{{ active_import.job_id }}"
+                hx-target="#active-import-banner"
+                hx-disabled-elt="this"
+                hx-swap="outerHTML"
+                title="إخفاء التنبيه">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+</div>
+{% endif %}

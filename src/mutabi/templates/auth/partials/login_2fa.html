@@ -1,0 +1,80 @@
+<form
+    id="login-form"
+    method="POST"
+    action="/auth/login/2fa"
+    class="space-y-4"
+    hx-post="/auth/login/2fa"
+    hx-target="#login-alert"
+    hx-swap="innerHTML"
+    hx-indicator="#twofa-spinner"
+    hx-disabled-elt="find button[type='submit']"
+>
+    <!-- Dynamic Alert Container for HTMX Swaps -->
+    <div id="login-alert">
+        {% if error %}
+            {% set message = error %}
+            {% set type = 'error' %}
+            {% include "components/alert.html" %}
+        {% endif %}
+    </div>
+
+    <!-- Pre-Auth Token (Hidden) -->
+    <input type="hidden" name="pre_auth_token" value="{{ pre_auth_token }}" />
+
+    <!-- 2FA Prompt Card Header -->
+    <div class="p-3.5 bg-primary/5 border border-primary/20 rounded-2xl flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+        </div>
+        <div class="space-y-1 text-xs">
+            <span class="font-bold text-base-content block">{{ _('twofa_prompt_title') }}</span>
+            <span class="text-[11px] text-base-content/60 leading-relaxed block">
+                {{ _('twofa_prompt_desc') }}
+            </span>
+        </div>
+    </div>
+
+    <!-- 6-Digit TOTP or Backup Code Field -->
+    <div class="form-control w-full space-y-1">
+        <label class="label pb-0 pt-0" for="two-factor-code">
+            <span class="label-text text-xs font-bold text-base-content/80">{{ _('twofa_code_label') }}</span>
+            <span class="label-text-alt text-[10px] text-base-content/50 font-mono">6 Digits / Backup</span>
+        </label>
+        <div class="relative">
+            <input
+                type="text"
+                name="code"
+                id="two-factor-code"
+                placeholder="123456"
+                required
+                autofocus
+                autocomplete="one-time-code"
+                dir="ltr"
+                class="input input-bordered w-full bg-base-200/40 focus:bg-base-100 focus:input-primary rounded-xl text-center font-mono text-lg font-black tracking-widest transition-all"
+            />
+        </div>
+        <span class="text-[10px] text-base-content/40 leading-tight block pt-0.5">
+            {{ _('twofa_code_hint') }}
+        </span>
+    </div>
+
+    <!-- Submit Button & Spinner -->
+    <button
+        type="submit"
+        id="twofa-submit-btn"
+        hx-disabled-elt="this"
+        class="btn btn-primary w-full rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all font-bold gap-2 text-xs sm:text-sm mt-2"
+    >
+        <span>{{ _('twofa_verify_btn') }}</span>
+        <span id="twofa-spinner" class="htmx-indicator loading loading-spinner loading-xs text-primary-content"></span>
+    </button>
+
+    <!-- Return to regular login -->
+    <div class="text-center pt-2">
+        <a href="/auth/login" class="text-xs text-base-content/50 hover:text-primary transition-colors font-medium">
+            ← {{ _('twofa_back_to_login') }}
+        </a>
+    </div>
+</form>

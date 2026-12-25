@@ -1,0 +1,234 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    /* ضمان ثبات أبعاد ومقاييس أيقونات الـ SVG ومنع انضغاطها أو تشوهها في كافة الشاشات */
+    svg {
+        flex-shrink: 0;
+        vertical-align: middle;
+        shape-rendering: geometricPrecision;
+    }
+
+    /* توحيد سماكة خطوط أيقونات الواجهة (Lucide 1.75px) مع استثناء أسلاك Drawflow ومؤشرات الدوران */
+    svg[stroke="currentColor"]:not(.animate-spin) path:not(.main-path),
+    svg[stroke="currentColor"]:not(.animate-spin) circle,
+    svg[stroke="currentColor"]:not(.animate-spin) rect,
+    svg[stroke="currentColor"]:not(.animate-spin) line,
+    svg[stroke="currentColor"]:not(.animate-spin) polyline,
+    svg[stroke="currentColor"]:not(.animate-spin) polygon {
+        stroke-width: 1.75;
+    }
+}
+
+/* SortableJS Kanban Drag & Ghost Styles */
+.sortable-ghost {
+    opacity: 0.35 !important;
+    background-color: oklch(var(--p) / 0.12) !important;
+    border: 2px dashed oklch(var(--p)) !important;
+    border-radius: 0.75rem !important;
+}
+
+.sortable-drag {
+    transform: rotate(1.5deg) scale(1.02);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+    cursor: grabbing !important;
+    z-index: 9999 !important;
+}
+
+.sortable-chosen {
+    cursor: grabbing !important;
+}
+
+/* Smooth Theme Transition (keeping base.html bg-base-200/60 neutral canvas) */
+body {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Layered Neutral Specular Elevation for Cards & Surfaces */
+[data-theme="mutabi-dark"] .card {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="mutabi-dark"] .bg-base-100 {
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="mutabi-light"] .card {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.025);
+}
+
+[data-theme="mutabi-light"] .modal-box {
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+    border: 1px solid #dcdfe4;
+}
+
+/* Brushed Metal Glass Navbar & Headers */
+.glass-navbar {
+    background-color: oklch(var(--b1) / 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid oklch(var(--b3));
+}
+
+/* Refined Form Control Focus Ring (preserving error states) */
+.input:focus:not(.input-error),
+.select:focus:not(.select-error),
+.textarea:focus:not(.textarea-error) {
+    outline: none;
+    border-color: oklch(var(--p) / 0.45);
+    box-shadow: 0 0 0 3px oklch(var(--p) / 0.12);
+}
+
+/* Kanban Strict Viewport Lock Shell (Desktop lg+ only so mobile remains scrollable) */
+@media (min-width: 1024px) {
+    .kanban-viewport-shell {
+        height: calc(100vh - 4.25rem);
+        max-height: calc(100vh - 4.25rem);
+        min-height: 0;
+        overflow: hidden;
+    }
+}
+
+/* Font Stack Enforcement for Dual Direction (RTL / LTR) */
+html[dir="rtl"],
+html[dir="rtl"] body {
+    font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html[dir="ltr"],
+html[dir="ltr"] body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Prevent accidental mobile horizontal scrollbar without breaking position: sticky */
+html,
+body {
+    overflow-x: clip;
+}
+
+/* Protect Arabic cursive ligatures, prevent Faux-Bold distortion, and neutralize letter-spacing in RTL */
+html[dir="rtl"] {
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+}
+
+html[dir="rtl"] .font-extrabold,
+html[dir="rtl"] .font-black {
+    font-weight: 700;
+}
+
+html[dir="rtl"] .tracking-tighter:not([dir="ltr"]),
+html[dir="rtl"] .tracking-tight:not([dir="ltr"]),
+html[dir="rtl"] .tracking-wide:not([dir="ltr"]),
+html[dir="rtl"] .tracking-wider:not([dir="ltr"]),
+html[dir="rtl"] .tracking-widest:not([dir="ltr"]) {
+    letter-spacing: 0 !important;
+}
+
+/* Global Badge Wrapping Protection: prevent fixed-height badges from clipping multi-word labels */
+.badge {
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: auto;
+    min-height: 1.25rem;
+    line-height: 1.25;
+}
+
+.badge.badge-xs {
+    min-height: 1rem;
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+}
+
+.badge.badge-sm {
+    min-height: 1.25rem;
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+}
+
+/* Clean Markdown Typography inside Copilot Bubbles (zero external plugin dependency) */
+.copilot-markdown > :first-child {
+    margin-top: 0;
+}
+.copilot-markdown > :last-child {
+    margin-bottom: 0;
+}
+.copilot-markdown p {
+    margin-top: 0.4rem;
+    margin-bottom: 0.4rem;
+    line-height: 1.65;
+}
+.copilot-markdown ul,
+.copilot-markdown ol {
+    margin-top: 0.4rem;
+    margin-bottom: 0.5rem;
+    padding-inline-start: 1.25rem;
+}
+.copilot-markdown ul {
+    list-style-type: disc;
+}
+.copilot-markdown ol {
+    list-style-type: decimal;
+}
+.copilot-markdown li {
+    margin-top: 0.2rem;
+    margin-bottom: 0.2rem;
+    line-height: 1.55;
+}
+.copilot-markdown strong,
+.copilot-markdown b {
+    font-weight: 700;
+}
+.copilot-markdown code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background-color: oklch(var(--b3) / 0.55);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.35rem;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+.copilot-markdown pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8em;
+    background-color: oklch(var(--b3) / 0.5);
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.6rem;
+    overflow-x: auto;
+    margin: 0.5rem 0;
+    direction: ltr;
+    text-align: left;
+}
+.copilot-markdown pre code {
+    background: transparent;
+    padding: 0;
+}
+.copilot-markdown blockquote {
+    border-inline-start: 3px solid oklch(var(--a));
+    background-color: oklch(var(--a) / 0.08);
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.5rem;
+    margin: 0.5rem 0;
+    font-size: 0.95em;
+}
+
+/* Bulletproof Solid Background & Opacity for Modal Boxes */
+.modal-box,
+.modal .modal-box,
+dialog .modal-box {
+    background-color: var(--fallback-b1, oklch(var(--b1) / 1)) !important;
+    opacity: 1 !important;
+}
+
+[data-theme="mutabi-light"] .modal-box,
+[data-theme="mutabi-light"] dialog .modal-box {
+    background-color: #ffffff !important;
+}
+
+[data-theme="mutabi-dark"] .modal-box,
+[data-theme="mutabi-dark"] dialog .modal-box {
+    background-color: #121316 !important;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}

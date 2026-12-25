@@ -1,0 +1,26 @@
+<!-- لوحة الكانبان الرئيسية (Kanban Board Grid with Smooth Horizontal Scroll) -->
+<div class="w-full max-w-full flex-1 min-h-0 flex flex-col overflow-hidden">
+    {% if request.headers.get("HX-Request") %}
+    <!-- Out-of-band swap لتحديث العداد المالي وشارات التبويبات فورياً دون إعادة تحميل الصفحة -->
+    <div id="pipeline-header-badges" hx-swap-oob="true" class="flex items-center gap-2">
+        <span class="badge badge-primary badge-sm font-mono font-bold" id="pipeline-total-deals">
+            {{ total_active }} {{ _('deals_word') }}
+        </span>
+        <span class="badge badge-success/20 text-success border border-success/30 badge-sm font-mono font-bold" id="pipeline-total-value">
+            {{ "{:,.0f}".format(total_value) }} {{ _('currency_sar') }}
+        </span>
+    </div>
+    <span id="pipeline-active-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ total_active }}</span>
+    <span id="pipeline-trash-badge" hx-swap-oob="true" class="badge badge-sm badge-neutral font-mono">{{ trash_count }}</span>
+    <input type="hidden" id="deals-rotting-only-input" name="rotting_only" value="{{ 'true' if rotting_only else 'false' }}" hx-swap-oob="true">
+    {% endif %}
+
+    <!-- حاوية الأعمدة المتجاوبة ذات الارتفاع الثابت والتمرير الأفقي المستقل -->
+    <div class="flex items-stretch gap-3 overflow-x-auto overflow-y-hidden flex-1 min-h-0 h-full max-h-full pb-2 pt-1 px-1 w-full max-w-full scrollbar-thin scrollbar-thumb-base-content/20 scrollbar-track-transparent">
+        {% for stage in stages %}
+            {% if not selected_stage or selected_stage == stage.value %}
+                {% include "pipeline/partials/kanban_column.html" %}
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
