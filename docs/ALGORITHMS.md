@@ -27,12 +27,16 @@ Terminal stages (`won`, `lost`) and soft-deleted deals (`is_deleted = true`) nev
 **Rotting SQL expression (`Deal.is_rotting`):**
 With `anchor = coalesce(stage_entered_at, updated_at, created_at)` and `age_days = extract(epoch, now() - anchor) / 86400.0`:
 
-$$\text{is\_rotting} \iff (\neg \text{is\_deleted}) \land (\text{stage} \notin \{\text{won}, \text{lost}\}) \land \big((\text{next\_action\_at} < \text{now()}) \lor (\text{age\_days} \ge \text{threshold\_days})\big)$$
+```math
+\mathrm{is\_rotting} \iff (\neg \mathrm{is\_deleted}) \land (\mathrm{stage} \notin \{\mathrm{won}, \mathrm{lost}\}) \land \bigl((\mathrm{next\_action\_at} < \mathrm{now()}) \lor (\mathrm{age\_days} \ge \mathrm{threshold\_days})\bigr)
+```
 
 **Exponential Decay Formula (`Deal.effective_probability`):**
 Given `overdue_days` (exceeding the stage limit, or in Python `max(overdue_days, max(1, (now - next_action_at).days))`):
 
-$$P_{\text{effective}} = \operatorname{clamp}\Big(1,\; 100,\; \operatorname{round}\big(P_{\text{base}} \cdot e^{-0.05 \cdot \text{overdue\_days}}\big)\Big)$$
+```math
+P_{\mathrm{effective}} = \operatorname{clamp}\Bigl(1,\; 100,\; \operatorname{round}\bigl(P_{\mathrm{base}} \cdot e^{-0.05 \cdot \mathrm{overdue\_days}}\bigr)\Bigr)
+```
 
 * **Worked Example:** A `proposal` deal at `P_base = 65%` that is `11` days overdue produces `65 * exp(-0.05 * 11) = 65 * 0.5769 = 37.50 -> 38%`.
 * **Dashboard Aggregation (`dashboard/service.py`):** Evaluates `Deal.value * (CAST(Deal.probability AS FLOAT) / 100.0) * exp(-0.05 * overdue_days_expr)` **grouped strictly by `Deal.currency`** so `SAR`, `EGP`, and `USD` values are never added together blindly.
@@ -73,7 +77,9 @@ Inside a single SQL query per entity, Mutabi normalizes Arabic text (`translate(
 
 Ranks are merged using **Reciprocal Rank Fusion (`k = 60.0`)**:
 
-$$\text{RRF}(d) = \sum_{s \in \{\text{trgm},\; \text{fts},\; \text{vec}\}} \frac{1}{60.0 + \text{rank}_s(d)}$$
+```math
+\mathrm{RRF}(d) = \sum_{s \in \{\mathrm{trgm},\; \mathrm{fts},\; \mathrm{vec}\}} \frac{1}{60.0 + \mathrm{rank}_s(d)}
+```
 
 * **Worked Example:** A ticket ranked `#1` in trigrams (`1/61 = 0.01639`) and `#2` in semantic vectors (`1/62 = 0.01613`) scores `0.03252`, outranking a document that matched only `#1` in one signal (`0.01639`).
 * **Security Pushdown:** Both `is_deleted = false` and row-level RBAC scoping (`is_admin OR assigned_to = :actor_id OR unassigned`) execute **inside each CTE** before ranking.
